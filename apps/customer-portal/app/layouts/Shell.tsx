@@ -34,7 +34,7 @@ import {Support} from '../../modules/support/pages/Support';
 import {Analytics} from '../../modules/analytics/pages/Analytics';
 import {Billing} from '../../modules/billing/pages/Billing';
 import {HourlySpend} from '../../modules/billing/pages/HourlySpend';
-import {InfrastructurePage} from '../../modules/infrastructure/pages/InfrastructurePage';
+import {AllocationPage} from '../../modules/infrastructure/pages/AllocationPage';
 import {DeveloperDocs} from '../../modules/documentation/pages/DeveloperDocs';
 import {resolveScope,readScope,saveScope} from '../scope';
 import {InfrastructureTwin} from '../../modules/infrastructure-twin/pages/InfrastructureTwin';
@@ -45,7 +45,7 @@ const icons:Record<string,LucideIcon>={
  playground:Terminal,connect:Plug,keys:KeyRound,executions:Activity,files:Files,
  data:Database,webhooks:Webhook,logs:ScrollText,analytics:ChartNoAxesCombined,
  limits:SlidersHorizontal,security:ShieldCheck,audit:History,privacy:LockKeyhole,
- billing:Wallet,notifications:Bell,team:Users,settings:Settings,support:LifeBuoy,docs:BookOpen,nodes:Server,databases:Database,'object-storage':HardDrive,'hourly-spend':Clock,twin:Network,'twin-simulate':Activity,'twin-optimize':ChartNoAxesCombined,'twin-history':GitBranch,
+ billing:Wallet,notifications:Bell,team:Users,settings:Settings,support:LifeBuoy,docs:BookOpen,nodes:Server,databases:Database,'object-storage':HardDrive,'hourly-spend':Clock,twin:Network,'twin-simulate':Activity,'twin-optimize':ChartNoAxesCombined,'twin-history':GitBranch,applications:Boxes,'deploy-requests':GitBranch,'infra-inventory':Boxes,'gpu-nodes':Server,cache:Database,networks:Network,'load-balancers':Network,'infra-workers':Server,'infra-cost':Wallet,
 };
 
 export function Bootstrap({section='overview'}:{section?:string}){
@@ -120,7 +120,8 @@ export function Shell(){
   webhooks:<Webhooks/>,logs:<Logs/>,analytics:<Analytics/>,limits:<Limits/>,security:<Security/>,
   audit:<AuditPage/>,privacy:<Privacy/>,billing:<Billing/>,notifications:<Notifications/>,
   team:<Team/>,settings:<SettingsPage/>,support:<Support/>,
-  nodes:<InfrastructurePage kind="nodes"/>,databases:<InfrastructurePage kind="databases"/>,'object-storage':<InfrastructurePage kind="object-storage"/>,'hourly-spend':<HourlySpend/>,docs:<DeveloperDocs embedded/>,
+  nodes:<AllocationPage mode="compute"/>,databases:<AllocationPage mode="database"/>,'object-storage':<AllocationPage mode="object-storage"/>,
+  applications:<AllocationPage mode="application"/>,'deploy-requests':<AllocationPage mode="deploy"/>,'infra-inventory':<AllocationPage mode="all"/>,'gpu-nodes':<AllocationPage mode="gpu"/>,cache:<AllocationPage mode="cache"/>,networks:<AllocationPage mode="network"/>,'load-balancers':<AllocationPage mode="load-balancer"/>,'infra-workers':<AllocationPage mode="worker"/>,'infra-cost':<AllocationPage mode="forecast"/>,'hourly-spend':<HourlySpend/>,docs:<DeveloperDocs embedded/>,
   twin:<InfrastructureTwin mode="design"/>,'twin-simulate':<InfrastructureTwin mode="simulation"/>,'twin-optimize':<InfrastructureTwin mode="optimization"/>,'twin-history':<InfrastructureTwin mode="history"/>,
  };
  function navButton(item:Destination){const Icon=icons[item.icon];return <button key={item.id} type="button" aria-current={params.section===item.id?'page':undefined} title={collapsed?item.label:undefined}

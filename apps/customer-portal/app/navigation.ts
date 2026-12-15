@@ -6,10 +6,17 @@ export const quickLinks:Destination[]=[item('overview','Dashboard','read',false,
 export const docsDestination=item('docs','Documentation','read',false,['API reference','OpenAPI','tutorial','quickstart']);
 export const navigationGroups:NavigationGroup[]=[
  {label:'Overview',icon:'overview',items:[...quickLinks,item('projects','Projects','read',false,['create project'])]},
+ {label:'Applications',icon:'services',items:[item('applications','Applications','read',true,['backend','container']),item('deploy-requests','Deployment Requests','read',true,['reserve architecture','deployment'])]},
  {label:'Infrastructure',icon:'nodes',items:[
-  item('nodes','Compute Nodes','read',false,['VM','GPU','server','compute']),
-  item('databases','Databases','read',false,['PostgreSQL','SQL','managed database']),
-  item('object-storage','Object Storage','read',false,['buckets','S3','blob storage']),
+  item('infra-inventory','Resource Inventory','read',true,['allocations','reservations']),
+  item('nodes','Compute Nodes','read',true,['VM','GPU','server','compute']),
+  item('databases','Databases','read',true,['PostgreSQL','SQL','managed database']),
+  item('object-storage','Object Storage','read',true,['buckets','S3','blob storage']),
+  item('gpu-nodes','GPU Nodes','read',true,['accelerator']),
+  item('cache','Cache','read',true,['Redis']),
+  item('networks','Private Networks','read',true,['VPC']),
+  item('load-balancers','Load Balancers','read',true,['routing']),
+  item('infra-workers','Workers','read',true,['background compute']),
   item('files','Processing Files','files',true,['R2','uploads','downloads']),
   item('data','Application Records','build',true,['JSON records','collections'])]},
  {label:'Architecture',icon:'twin',items:[
@@ -29,6 +36,7 @@ export const navigationGroups:NavigationGroup[]=[
   item('webhooks','Webhooks & Events','build',true,['SSE','streams']),
   item('analytics','Analytics','read',true,['performance','usage metrics'])]},
  {label:'Billing & Usage',icon:'billing',items:[
+  item('infra-cost','Infrastructure Cost & Budget','finance',true,['resource quote','planning cap','reservation exposure']),
   item('hourly-spend','Hourly Spend','finance',false,['hourly cost','rates','spending']),
   item('billing','Usage & Billing','finance',false,['Stripe','credits','payments','invoices','subscription']),
   item('limits','Limits & Budgets','security',true,['rate limits','quotas','spending cap'])]},

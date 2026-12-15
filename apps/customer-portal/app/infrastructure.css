@@ -32,3 +32,22 @@
 .arc-twin-node strong{font-size:14px;overflow-wrap:anywhere}.arc-twin-node span{font-size:11px;color:#a3a3ad}
 .arc-twin-node .react-flow__handle{width:9px;height:9px;background:#a3a3ad}
 @media(max-width:1050px){.arc-twin-layout{grid-template-columns:1fr}.arc-twin-canvas{height:360px}}
+
+/* Allocation inventory and quote review use the existing Graphite primitives. */
+.arc-allocation-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.arc-allocation-kpis .panel{min-width:0}.arc-allocation-kpis strong{overflow-wrap:anywhere;font-size:clamp(17px,2vw,23px)}
+.arc-allocation-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.arc-allocation-toolbar>input{flex:1;min-width:180px}
+.arc-check{display:flex;align-items:center;gap:7px;color:#a3a3ad;font-size:13px}
+.arc-check input{width:auto;height:auto}
+.arc-inventory-table{min-width:890px}.arc-resource-cell{display:flex;align-items:flex-start;gap:10px}.arc-resource-cell svg{flex-shrink:0;color:#a3a3ad}.arc-resource-cell strong{font-size:13px;font-weight:600;overflow-wrap:anywhere}.arc-resource-cell small,.arc-cell-note{display:block;color:#a3a3ad;font-size:11px;margin-top:4px;overflow-wrap:anywhere}
+@media(max-width:1200px){.arc-allocation-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.arc-allocation-kpis{grid-template-columns:1fr}}
+
+.arc-twin-canvas{height:clamp(420px,65vh,760px)}
+.arc-twin-palette{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.arc-twin-tool{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#141417;border:1px solid #35353e;border-radius:8px;color:#d6d8de;font:inherit;font-size:12px;text-transform:capitalize}
+.arc-twin-tool:hover:not(:disabled){background:#1e1e23;border-color:#a3a3ad}
+.arc-twin-tool:disabled{opacity:.45}.arc-twin-tool:focus-visible{outline:2px solid #d6d8de;outline-offset:2px}
+.arc-twin-layout>section{min-width:0}
+@media(max-width:760px){.arc-twin-canvas{height:440px}.arc-twin-tool{flex:1;justify-content:space-between}}

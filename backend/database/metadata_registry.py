@@ -24,4 +24,6 @@ from modules.pricing.infrastructure.persistence import models as pricing_models 
 
 from modules.infrastructure_twin.infrastructure.persistence import models as infrastructure_twin_models  # noqa: F401
 
+from modules.infrastructure_twin.infrastructure.persistence import allocations as infrastructure_allocation_models  # noqa: F401
+
 __all__=["Base"]

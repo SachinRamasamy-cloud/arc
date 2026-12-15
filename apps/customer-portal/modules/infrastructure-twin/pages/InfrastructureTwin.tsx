@@ -1,9 +1,12 @@
 import React,{useState,useEffect,useMemo} from 'react';
-import {ReactFlow,Background,Controls,Handle,Position,applyNodeChanges, type Node,type Edge,type NodeChange,type Connection,type NodeProps} from '@xyflow/react';
+import {ReactFlow,Background,Controls,MiniMap,Handle,Position,applyNodeChanges, type Node,type Edge,type NodeChange,type Connection,type NodeProps} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {useMutation,useQueryClient} from '@tanstack/react-query';
 import {PageHead,Panel,Button,Field,InlineNote,ErrorNotice,Loading,Badge,CodeBlock} from '@arc/ui';
-import {api,useScope,useApi} from '../../../app/platform';
+import {api,useScope,useApi,projectPath} from '../../../app/platform';
+import {useNavigate} from '@tanstack/react-router';
+import {allowed} from '@arc/client';
+import {Server,Database,HardDrive,Network,Workflow,Boxes,Plus} from 'lucide-react';
 
 type Kind='compute'|'gpu'|'database'|'cache'|'object-storage'|'load-balancer'|'worker';
 type Resource={id:string;label:string;kind:Kind;replicas:number;service_ms:number;hourly_microusd:number|null;x:number;y:number};
@@ -35,7 +38,7 @@ function Results({result}:{result:Result}){
  </div></Panel>;
 }
 export function InfrastructureTwin({mode}:{mode:Mode}){
- const scope=useScope(),cache=useQueryClient(),base='/projects/'+scope.pid+'/infrastructure',suffix='?environment='+scope.environment;
+ const scope=useScope(),navigate=useNavigate(),cache=useQueryClient(),base='/projects/'+scope.pid+'/infrastructure',suffix='?environment='+scope.environment;
  const key=['infrastructure-blueprints',scope.pid,scope.environment];
  const history=useApi(key,base+'/blueprints'+suffix);
  const versions=(history.data?.items||[]) as Revision[];
@@ -64,7 +67,7 @@ export function InfrastructureTwin({mode}:{mode:Mode}){
   if(changes.some(c=>c.type==='position'))edit({...graph,resources:graph.resources.map(r=>{const n=next.find(n=>n.id===r.id);return n?{...r,x:Math.max(-10000,Math.min(10000,Math.round(n.position.x))),y:Math.max(-10000,Math.min(10000,Math.round(n.position.y)))}:r;})});
  }
  function connect(c:Connection){if(busy||!c.source||!c.target||c.source===c.target||graph.edges.some(e=>e.source===c.source&&e.target===c.target)||graph.edges.length>=128)return;edit({...graph,edges:[...graph.edges,{source:c.source,target:c.target}]});}
- function add(){if(graph.resources.length>=24)return;let n=1;while(graph.resources.some(r=>r.id===kind+'-'+n))n++;const id=kind+'-'+n;edit({...graph,resources:[...graph.resources,{id,label:kind+' '+n,kind,replicas:1,service_ms:50,hourly_microusd:null,x:30+(graph.resources.length%3)*270,y:100+Math.floor(graph.resources.length/3)*150}]});setSelected(id);}
+ function add(resourceKind=kind){if(graph.resources.length>=24)return;let n=1;while(graph.resources.some(r=>r.id===resourceKind+'-'+n))n++;const id=resourceKind+'-'+n;edit({...graph,resources:[...graph.resources,{id,label:resourceKind+' '+n,kind:resourceKind,replicas:1,service_ms:50,hourly_microusd:null,x:30+(graph.resources.length%3)*270,y:100+Math.floor(graph.resources.length/3)*150}]});setSelected(id);}
  function remove(){if(graph.resources.length<=1)return;const remaining=graph.resources.filter(r=>r.id!==selected);loadGraph({resources:remaining,edges:graph.edges.filter(e=>e.source!==selected&&e.target!==selected)});}
  function importBlueprint(){
   try{const candidate=JSON.parse(importText) as Blueprint;
@@ -82,13 +85,14 @@ export function InfrastructureTwin({mode}:{mode:Mode}){
  return <>
   <PageHead eyebrow="INFRASTRUCTURE TWIN" title={heading} description="One versioned resource graph for architecture planning, queue simulation and cost-aware recommendations." action={<Badge tone="neutral">Planning only</Badge>}/>
   <InlineNote>Sample graphs and entered hourly quotes are hypothetical. No resources are created, stopped, billed or modified by this tool. Live mode here is an isolated planning scope.</InlineNote>
-  <div className="filter-row"><span className="muted">Revision {revision||'unsaved'} · {scope.environment} {dirty?'· unsaved edits — save before leaving Architecture':''}</span><Button variant="secondary" disabled={busy} onClick={download}>Export blueprint</Button><Button disabled={busy||!initialized||revision>=100||!dirty&&revision>0} busy={save.isPending} onClick={()=>save.mutate()}>Save new revision</Button></div>
+  <div className="filter-row"><span className="muted">Revision {revision||'unsaved'} · {scope.environment} {dirty?'· unsaved edits — save before leaving Architecture':''}</span><Button variant="secondary" disabled={busy} onClick={download}>Export blueprint</Button><Button disabled={busy||!initialized||revision>=100||!dirty&&revision>0} busy={save.isPending} onClick={()=>save.mutate()}>Save new revision</Button>{allowed(scope.role,'finance')&&<Button variant="secondary" disabled={busy||dirty||revision===0} onClick={()=>void navigate({to:projectPath(scope.wid,scope.pid,scope.environment,'deploy-requests') as any})}>Review allocation</Button>}</div>
   {save.error&&<ErrorNotice error={save.error}/>}
   {save.data&&<InlineNote>Revision {save.data.revision} saved. {save.data.changes?'Configuration diff recorded.':'Initial snapshot.'}</InlineNote>}
   {mode==='history'&&Boolean(save.data?.changes)&&<CodeBlock language="json" code={JSON.stringify(save.data?.changes,null,2)}/>}
   {mode==='design'&&<>
+   <div className="arc-twin-palette" aria-label="Resource palette">{kinds.map(k=>{const Icon=k==='database'||k==='cache'?Database:k==='object-storage'?HardDrive:k==='load-balancer'?Network:k==='worker'?Workflow:k==='gpu'?Boxes:Server;return <button className="arc-twin-tool" type="button" key={k} disabled={busy||graph.resources.length>=24} onClick={()=>add(k)}><Icon size={17}/><span>{k.replaceAll('-',' ')}</span><Plus size={13}/></button>;})}</div>
    <div className="arc-twin-layout">
-    <Panel title="Resource graph"><div className="arc-twin-canvas"><ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={changeNodes} onConnect={connect} onNodeClick={(_,n)=>setSelected(n.id)} nodesDraggable={!busy} nodesConnectable={!busy} deleteKeyCode={null} fitView colorMode="dark"><Background/><Controls/></ReactFlow></div><div className="panel-body stack"><Field label="Resource type"><select value={kind} onChange={e=>setKind(e.target.value as Kind)}>{kinds.map(k=><option key={k}>{k}</option>)}</select></Field><Button variant="secondary" disabled={busy||graph.resources.length>=24} onClick={add}>Add resource</Button><p className="small muted">Connect each dependency by dragging from a source handle to a target handle. Graph must have one entry and no cycles.</p></div></Panel>
+    <Panel title="Resource graph"><div className="arc-twin-canvas"><ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={changeNodes} onConnect={connect} onNodeClick={(_,n)=>setSelected(n.id)} nodesDraggable={!busy} nodesConnectable={!busy} deleteKeyCode={null} fitView colorMode="dark"><Background/><Controls/><MiniMap pannable zoomable nodeColor="#52525b" maskColor="rgba(9,9,11,.6)"/></ReactFlow></div><div className="panel-body stack"><Field label="Resource type"><select value={kind} onChange={e=>setKind(e.target.value as Kind)}>{kinds.map(k=><option key={k}>{k}</option>)}</select></Field><Button variant="secondary" disabled={busy||graph.resources.length>=24} onClick={()=>add()}>Add resource</Button><p className="small muted">Connect each dependency by dragging from a source handle to a target handle. Graph must have one entry and no cycles.</p></div></Panel>
     <Panel title="Resource configuration"><div className="panel-body stack">{current&&<>
      <Field label="Label"><input disabled={busy} maxLength={80} value={current.label} onChange={e=>updateResource(current.id,{label:e.target.value})}/></Field>
      <Field label="Replicas"><input disabled={busy} type="number" min={1} max={32} value={current.replicas} onChange={e=>updateResource(current.id,{replicas:Number(e.target.value)})}/></Field>

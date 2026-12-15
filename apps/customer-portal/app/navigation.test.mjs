@@ -12,8 +12,8 @@ test('every portal destination is unique and docs is directly findable',()=>{
 });
 test('workspace browsing does not require a project and protected operations do',()=>{
  const map=Object.fromEntries(allDestinations().map(i=>[i.id,i]));
- for(const id of ['overview','services','team','billing','docs','nodes','databases','object-storage','hourly-spend']) assert.equal(map[id].project,false,id);
- for(const id of ['studio','playground','keys','executions']) assert.equal(map[id].project,true,id);
+ for(const id of ['overview','services','team','billing','docs','hourly-spend']) assert.equal(map[id].project,false,id);
+ for(const id of ['studio','playground','keys','executions','nodes','databases','object-storage','infra-inventory','applications','deploy-requests','gpu-nodes','cache','networks','load-balancers','infra-workers','infra-cost']) assert.equal(map[id].project,true,id);
  assert.equal(map.team.permission,'read');
  assert.equal(findGroup('team'),'Settings');
  assert.equal(docsDestination.id,'docs');
@@ -37,4 +37,13 @@ test('architecture planning routes are project scoped and grouped',()=>{
   assert.equal(item?.project,true);assert.equal(item?.permission,'build');assert.equal(findGroup(id),'Architecture');
  }
  assert.equal(searchDestinations('blueprint',items)[0].id,'twin');
+});
+
+
+test('allocation destinations expose only project-scoped inventory and finance-only cost',()=>{
+ const items=allDestinations();
+ assert.equal(findGroup('deploy-requests'),'Applications');
+ assert.equal(findGroup('infra-inventory'),'Infrastructure');
+ assert.equal(items.find(i=>i.id==='infra-cost').permission,'finance');
+ assert.equal(searchDestinations('reservation exposure',items)[0].id,'infra-cost');
 });

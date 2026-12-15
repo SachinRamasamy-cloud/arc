@@ -1,7 +1,8 @@
 import React,{useState} from 'react';
 import {RefreshCw} from 'lucide-react';
 import {PageHead,Panel,Field,Button,Loading,ErrorNotice,InlineNote} from '@arc/ui';
-import {useApi,useScope} from '../../../app/platform';
+import {useApi,useScope,projectPath} from '../../../app/platform';
+import {useNavigate} from '@tanstack/react-router';
 import {estimateHourly,type Workload,type Rates} from '../lib/hourly';
 
 type Bucket={start:number;end:number;gross_milli:number;included_milli:number;prepaid_milli:number;events:number;partial:boolean;services:{service:string;price_version:string;gross_milli:number;included_milli:number;prepaid_milli:number;events:number}[]};
@@ -29,7 +30,7 @@ function CurrentRateEstimate({prices,environment}:{prices:Price;environment:'tes
 }
 
 export function HourlySpend(){
- const scope=useScope(),[hours,setHours]=useState(24),[environment,setEnvironment]=useState<'test'|'live'>(scope.environment);
+ const scope=useScope(),navigate=useNavigate(),[hours,setHours]=useState(24),[environment,setEnvironment]=useState<'test'|'live'>(scope.environment);
  const report=useApi(['hourly-usage',scope.wid,environment,hours],`/workspaces/${scope.wid}/usage/hourly?environment=${environment}&hours=${hours}`,true,30_000);
  const d=report.data as {buckets:Bucket[];prices:Price;as_of:number}|undefined;
  const buckets=d?.buckets||[];
@@ -39,6 +40,7 @@ export function HourlySpend(){
  return <>
   <PageHead eyebrow="BILLING & USAGE" title="Hourly Spend" description="Settled workspace usage by UTC hour, with a separate estimate at current configured rates." action={<Button variant="secondary" onClick={()=>void report.refetch()}><RefreshCw size={15}/> Refresh</Button>}/>
   <div className="filter-row"><Field label="Environment"><select value={environment} onChange={e=>setEnvironment(e.target.value as 'test'|'live')}><option value="test">Test</option><option value="live">Live</option></select></Field><Field label="Reporting window"><select value={hours} onChange={e=>setHours(Number(e.target.value))}><option value={24}>Last 24 hour buckets</option><option value={48}>Last 48 hour buckets</option><option value={168}>Last 7 days (hourly)</option></select></Field><span className="muted">{environment==='test'?'Test · no cash value':'Live · credits'}</span></div>
+  {scope.pid&&<div className="row-actions"><Button variant="secondary" onClick={()=>void navigate({to:projectPath(scope.wid,scope.pid,environment,'infra-cost') as any})}>Infrastructure Cost & Budget</Button><span className="small muted">Planning reservations are separate from settled usage.</span></div>}
   <InlineNote>Settled usage is grouped by recorded settlement time, not execution duration. Storage settlements may include earlier retention. The current hour is partial; zero settled usage does not mean no unbilled activity.</InlineNote>
   {report.isPending&&<Loading label="Loading hourly usage"/>}
   {report.error&&<ErrorNotice error={report.error} retry={()=>void report.refetch()}/>}

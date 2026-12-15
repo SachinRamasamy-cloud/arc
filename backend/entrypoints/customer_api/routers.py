@@ -35,3 +35,6 @@ from modules.support.interfaces.customer_router import router as router_15
 router.include_router(router_15)
 from modules.infrastructure_twin.interfaces.customer_router import router as twin_router
 router.include_router(twin_router)
+
+from modules.infrastructure_twin.interfaces.allocation_router import router as allocation_router
+router.include_router(allocation_router)

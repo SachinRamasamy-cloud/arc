@@ -8,7 +8,7 @@ from modules.executions.public import Job
 from modules.privacy.public import PrivacyRequest
 from modules.files.public import FileObject
 from modules.projects.public import Project
-from modules.infrastructure_twin.public import BlueprintRevision
+from modules.infrastructure_twin.public import BlueprintRevision, InfrastructureBudget, AllocationBatch, AllocationItem
 from foundation.database.dependencies import db_session
 from modules.authorization.public import workspace_access, actor, project_view
 from modules.files.application.storage import file_view
@@ -39,6 +39,8 @@ def export_workspace(wid:str,request:Request,db=Depends(db_session)):
           'files':[file_view(f) for f in db.scalars(select(FileObject).where(FileObject.workspace_id==wid))],
           'executions':[public_job(j) for j in db.scalars(select(Job).where(Job.workspace_id==wid).limit(1000))]}
     data['infrastructure_blueprints']=[{'project_id':r.project_id,'environment':r.environment,'revision':r.revision,'graph':r.graph,'created_at':r.created_at} for r in db.scalars(select(BlueprintRevision).where(BlueprintRevision.workspace_id==wid))]
+    data['infrastructure_budgets']=[{'project_id':r.project_id,'environment':r.environment,'hourly_cap_microusd':r.hourly_cap_microusd,'version':r.version,'updated_at':r.updated_at} for r in db.scalars(select(InfrastructureBudget).where(InfrastructureBudget.workspace_id==wid))]
+    data['infrastructure_allocations']=[{'id':item.id,'batch_id':batch.id,'project_id':batch.project_id,'environment':batch.environment,'blueprint_revision':batch.blueprint_revision,'spec':item.spec,'created_at':batch.created_at,'released_at':item.released_at} for item,batch in db.execute(select(AllocationItem,AllocationBatch).join(AllocationBatch,AllocationItem.batch_id==AllocationBatch.id).where(AllocationBatch.workspace_id==wid))]
     audit(db,user.id,'privacy.metadata_exported',wid,wid);db.commit()
     return Response(json.dumps(data),media_type='application/json',headers={'Content-Disposition':'attachment; filename="workspace-export.json"'})
 
