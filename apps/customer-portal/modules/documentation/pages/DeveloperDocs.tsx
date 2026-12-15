@@ -15,7 +15,7 @@ const sections=[
  {id:'billing',title:'Limits and billing',keywords:'rates credits quota pricing stripe 429',description:'Quotes come from the server. Work reserves capacity and credits before execution, settles actual usage and releases unused funds. 429 means retry after the applicable rate limit.',code:'1 credit = 1,000 milli-credits\nIdempotency-Key: stable for the same logical request\n429 Too Many Requests → respect Retry-After'},
 ];
 
-export function DeveloperDocs(){
+export function DeveloperDocs({embedded=false}:{embedded?:boolean}={}){
  const[search,setSearch]=useState('');
  const visible=sections.filter(s=>(s.title+' '+s.description+' '+s.keywords).toLowerCase().includes(search.toLowerCase()));
  const schema=useQuery({queryKey:['public-openapi-v1'],queryFn:async({signal})=>{
@@ -26,9 +26,9 @@ export function DeveloperDocs(){
  const operations=Object.entries(schema.data?.paths||{}).flatMap(([path,value])=>Object.entries(value as Record<string,any>).filter(([method])=>['get','post','put','delete','patch'].includes(method)).map(([method,operation])=>({path,method,summary:(operation as any)?.summary||'API operation'})));
  const apiOrigin=import.meta.env.VITE_PUBLIC_API_URL||'http://127.0.0.1:8000';
  return <div className="developer-docs">
-  <header className="docs-global-header"><Brand/><span className="docs-global-label"><BookOpen size={16}/> Developer documentation</span><Link to="/" className="button button-secondary"><ArrowLeft size={15}/> Back to workspace</Link></header>
+  {!embedded&&<header className="docs-global-header"><Brand/><span className="docs-global-label"><BookOpen size={16}/> Developer documentation</span><Link to="/" className="button button-secondary"><ArrowLeft size={15}/> Back to workspace</Link></header>}
   <div className="docs-intro"><p className="eyebrow">DEVELOPER GUIDE</p><h1>Connect an API in minutes.</h1><p>Supported operations, secure credentials, examples and accurate billing behavior—all in one place.</p><div className="docs-search-large"><Search size={18}/><input type="search" aria-label="Search the API guide" placeholder="Search APIs, files, webhooks, billing…" value={search} onChange={e=>setSearch(e.target.value)}/></div></div>
-  <div className="docs-columns"><nav aria-label="Guide sections" className="docs-local-nav"><p>GUIDE</p>{sections.map(item=><a href={'#'+item.id} key={item.id}>{item.title}</a>)}<a href="#api-reference">API reference</a></nav><div className="docs-articles">
+  <div className="docs-columns"><nav aria-label="Guide sections" className="docs-local-nav"><p>GUIDE</p>{visible.map(item=><a href={'#'+item.id} key={item.id}>{item.title}</a>)}<a href="#api-reference">API reference</a></nav><div className="docs-articles">
    {visible.map(s=><section id={s.id} key={s.id} className="docs-article"><h2>{s.title}</h2><p>{s.description}</p><CodeBlock code={s.code} language={s.id==='start'?'cURL':'API example'}/></section>)}
    {!visible.length&&<div className="docs-article"><h2>No matching topics</h2><p>Try searching for processing, uploads, SSE, authentication, or billing.</p><Button variant="secondary" onClick={()=>setSearch('')}>Show all topics</Button></div>}
    <section id="api-reference" className="docs-article"><h2>Public API reference</h2><p>These methods come from the API server's published OpenAPI contract. Internal staff endpoints are not included.</p>

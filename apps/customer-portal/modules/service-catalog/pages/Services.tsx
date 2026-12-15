@@ -28,7 +28,7 @@ export function Services(){
  }
  return <>
   <PageHead eyebrow="API SERVICES" title="Find the service you need." description="Integrate ready-made APIs directly into your application. The service catalog is available before you create a project."
-   action={<Button variant="secondary" onClick={()=>void navigate({to:'/docs'})}><BookOpen size={15}/> API docs</Button>}/>
+   action={<Button variant="secondary" onClick={()=>void navigate({to:workspacePath(scope.wid,'docs') as any})}><BookOpen size={15}/> API docs</Button>}/>
   {!query.isPending&&!query.error&&<><div className="catalog-overview"><div><strong>{products.filter(p=>p.status==='available').length}</strong><span>Available services</span></div><div><strong>{products.filter(p=>p.status==='roadmap').length}</strong><span>Planned services</span></div><div><strong>Test first</strong><span>Try supported operations without live billing</span></div></div>
   <div className="catalog-tools">
    <label className="catalog-search"><Search size={17}/><input type="search" aria-label="Find an API service" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search validation, storage, login, events…"/></label>
@@ -44,7 +44,7 @@ export function Services(){
     {service.operations.length>0?<div className="tag-list">{service.operations.map(op=><code key={op}>{op}</code>)}</div>:<p className="small muted catalog-soon">This product isn't available for integration or billing yet.</p>}
     <div className="catalog-card-actions">
      {service.status==='available'?<Button onClick={()=>openService(service)}>{scope.pid?'Open service':'Create a project'} <ArrowRight size={14}/></Button>:<span className="small muted">Not available for requests yet</span>}
-     <button className="text-button" type="button" onClick={()=>void navigate({to:'/docs'})}>Integration guide <ArrowUpRight size={13}/></button>
+     <button className="text-button" type="button" onClick={()=>void navigate({to:workspacePath(scope.wid,'docs') as any})}>Integration guide <ArrowUpRight size={13}/></button>
     </div>
    </Panel>)}
   </div>}

@@ -41,3 +41,15 @@ def usage_events(wid:str,request:Request,environment:str='test',month:str|None=N
         last=rows[limit-1];next_cursor=signed_token({'purpose':'usage_cursor','wid':wid,'env':environment,'start':start,'at':last.occurred_at,'id':last.id,'exp':now()+1800},request.app.state.settings)
     return {'items':[{k:getattr(r,k) for k in ('id','project_id','service','operation','quantity','unit','price_version','gross_milli','included_milli','prepaid_milli','occurred_at')} for r in rows[:limit]],'next_cursor':next_cursor}
 
+
+@router.get('/workspaces/{wid}/usage/hourly')
+def hourly(wid:str, request:Request, environment:str='test',
+           hours:int=Query(24,ge=1,le=168), db=Depends(db_session)):
+    from modules.metering.application.hourly import hourly_usage
+    from modules.invoices.application.billing_views import public_catalog
+    workspace_access(db,wid,actor(request,db),'finance')
+    if environment not in ('test','live'):
+        raise PublicError('INVALID_INPUT')
+    result=hourly_usage(db,wid,environment,now(),hours)
+    result['prices']=public_catalog(request.app.state.settings)
+    return result

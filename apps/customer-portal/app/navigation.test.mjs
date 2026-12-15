@@ -12,11 +12,15 @@ test('every portal destination is unique and docs is directly findable',()=>{
 });
 test('workspace browsing does not require a project and protected operations do',()=>{
  const map=Object.fromEntries(allDestinations().map(i=>[i.id,i]));
- for(const id of ['overview','services','team','billing','docs']) assert.equal(map[id].project,false,id);
+ for(const id of ['overview','services','team','billing','docs','nodes','databases','object-storage','hourly-spend']) assert.equal(map[id].project,false,id);
  for(const id of ['studio','playground','keys','executions']) assert.equal(map[id].project,true,id);
  assert.equal(map.team.permission,'read');
- assert.equal(findGroup('team'),'WORKSPACE');
+ assert.equal(findGroup('team'),'Settings');
  assert.equal(docsDestination.id,'docs');
+ assert.equal(findGroup('nodes'),'Infrastructure');
+ assert.equal(findGroup('hourly-spend'),'Billing & Usage');
+ assert.equal(map['hourly-spend'].permission,'finance');
+ assert.equal(searchDestinations('GPU',allDestinations())[0].id,'nodes');
 });
 test('navigation search remains bounded and returns no irrelevant items',()=>{
  const items=allDestinations();
