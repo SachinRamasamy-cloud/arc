@@ -12,6 +12,11 @@ export const navigationGroups:NavigationGroup[]=[
   item('object-storage','Object Storage','read',false,['buckets','S3','blob storage']),
   item('files','Processing Files','files',true,['R2','uploads','downloads']),
   item('data','Application Records','build',true,['JSON records','collections'])]},
+ {label:'Architecture',icon:'twin',items:[
+  item('twin','Infrastructure Canvas','build',true,['architecture','blueprint','graph']),
+  item('twin-simulate','Simulator & Failure Lab','build',true,['simulation','chaos','capacity']),
+  item('twin-optimize','Capacity Optimizer','build',true,['optimization','replicas','cost']),
+  item('twin-history','Architecture Versions','build',true,['history','rollback','restore'])]},
  {label:'Developer Services',icon:'services',items:[
   item('services','API Catalog','read',false,['catalog','products','user management','authentication','realtime','scheduling']),
   item('playground','API Playground','build',true,['test API','validate JSON','CSV']),

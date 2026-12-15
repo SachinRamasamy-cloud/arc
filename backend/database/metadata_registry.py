@@ -22,4 +22,6 @@ from modules.application_data.infrastructure.persistence import models as applic
 from modules.uploads.infrastructure.persistence import models as uploads_models  # noqa: F401
 from modules.pricing.infrastructure.persistence import models as pricing_models  # noqa: F401
 
+from modules.infrastructure_twin.infrastructure.persistence import models as infrastructure_twin_models  # noqa: F401
+
 __all__=["Base"]

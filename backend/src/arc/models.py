@@ -23,3 +23,4 @@ from modules.invoices.public import Invoice
 from modules.application_data.public import CustomerRecord, MutationReceipt
 from modules.uploads.public import MultipartUpload
 from modules.pricing.public import PlanPrice, UsagePrice
+from modules.infrastructure_twin.public import BlueprintRevision

@@ -28,3 +28,13 @@ test('navigation search remains bounded and returns no irrelevant items',()=>{
  assert.ok(searchDestinations('',items).length <= 9);
  assert.ok(searchDestinations('bill',items).every(i=>i.label.toLowerCase().includes('bill')||i.aliases?.some(a=>a.toLowerCase().includes('bill'))));
 });
+
+
+test('architecture planning routes are project scoped and grouped',()=>{
+ const items=allDestinations();
+ for(const id of ['twin','twin-simulate','twin-optimize','twin-history']){
+  const item=items.find(i=>i.id===id);
+  assert.equal(item?.project,true);assert.equal(item?.permission,'build');assert.equal(findGroup(id),'Architecture');
+ }
+ assert.equal(searchDestinations('blueprint',items)[0].id,'twin');
+});

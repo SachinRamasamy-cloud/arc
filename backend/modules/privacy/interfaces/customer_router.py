@@ -8,6 +8,7 @@ from modules.executions.public import Job
 from modules.privacy.public import PrivacyRequest
 from modules.files.public import FileObject
 from modules.projects.public import Project
+from modules.infrastructure_twin.public import BlueprintRevision
 from foundation.database.dependencies import db_session
 from modules.authorization.public import workspace_access, actor, project_view
 from modules.files.application.storage import file_view
@@ -37,6 +38,7 @@ def export_workspace(wid:str,request:Request,db=Depends(db_session)):
     data={'workspace':{'id':wid,'name':workspace.name},'projects':[project_view(p) for p in db.scalars(select(Project).where(Project.workspace_id==wid))],
           'files':[file_view(f) for f in db.scalars(select(FileObject).where(FileObject.workspace_id==wid))],
           'executions':[public_job(j) for j in db.scalars(select(Job).where(Job.workspace_id==wid).limit(1000))]}
+    data['infrastructure_blueprints']=[{'project_id':r.project_id,'environment':r.environment,'revision':r.revision,'graph':r.graph,'created_at':r.created_at} for r in db.scalars(select(BlueprintRevision).where(BlueprintRevision.workspace_id==wid))]
     audit(db,user.id,'privacy.metadata_exported',wid,wid);db.commit()
     return Response(json.dumps(data),media_type='application/json',headers={'Content-Disposition':'attachment; filename="workspace-export.json"'})
 

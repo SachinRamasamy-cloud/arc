@@ -6,7 +6,7 @@ import {
  LayoutDashboard,FolderKanban,Boxes,Workflow,Terminal,Plug,KeyRound,Activity,Files,
  Webhook,ScrollText,ChartNoAxesCombined,SlidersHorizontal,ShieldCheck,History,
  LockKeyhole,Wallet,Bell,Users,Settings,LifeBuoy,Search,ChevronDown,PanelLeftClose,
- PanelLeft,ArrowUpRight,LogOut,Plus,Menu,ChevronRight,BookOpen,Database,Server,HardDrive,Clock, type LucideIcon
+ PanelLeft,ArrowUpRight,LogOut,Plus,Menu,ChevronRight,BookOpen,Database,Server,HardDrive,Clock,Network,GitBranch, type LucideIcon
 } from 'lucide-react';
 import {Brand,Button,Badge,ErrorNotice,Loading,Modal,SearchInput,Empty} from '@arc/ui';
 import {allowed} from '@arc/client';
@@ -37,6 +37,7 @@ import {HourlySpend} from '../../modules/billing/pages/HourlySpend';
 import {InfrastructurePage} from '../../modules/infrastructure/pages/InfrastructurePage';
 import {DeveloperDocs} from '../../modules/documentation/pages/DeveloperDocs';
 import {resolveScope,readScope,saveScope} from '../scope';
+import {InfrastructureTwin} from '../../modules/infrastructure-twin/pages/InfrastructureTwin';
 
 const Studio=lazy(()=>import('../../modules/visual-studio/pages/Studio'));
 const icons:Record<string,LucideIcon>={
@@ -44,7 +45,7 @@ const icons:Record<string,LucideIcon>={
  playground:Terminal,connect:Plug,keys:KeyRound,executions:Activity,files:Files,
  data:Database,webhooks:Webhook,logs:ScrollText,analytics:ChartNoAxesCombined,
  limits:SlidersHorizontal,security:ShieldCheck,audit:History,privacy:LockKeyhole,
- billing:Wallet,notifications:Bell,team:Users,settings:Settings,support:LifeBuoy,docs:BookOpen,nodes:Server,databases:Database,'object-storage':HardDrive,'hourly-spend':Clock,
+ billing:Wallet,notifications:Bell,team:Users,settings:Settings,support:LifeBuoy,docs:BookOpen,nodes:Server,databases:Database,'object-storage':HardDrive,'hourly-spend':Clock,twin:Network,'twin-simulate':Activity,'twin-optimize':ChartNoAxesCombined,'twin-history':GitBranch,
 };
 
 export function Bootstrap({section='overview'}:{section?:string}){
@@ -120,6 +121,7 @@ export function Shell(){
   audit:<AuditPage/>,privacy:<Privacy/>,billing:<Billing/>,notifications:<Notifications/>,
   team:<Team/>,settings:<SettingsPage/>,support:<Support/>,
   nodes:<InfrastructurePage kind="nodes"/>,databases:<InfrastructurePage kind="databases"/>,'object-storage':<InfrastructurePage kind="object-storage"/>,'hourly-spend':<HourlySpend/>,docs:<DeveloperDocs embedded/>,
+  twin:<InfrastructureTwin mode="design"/>,'twin-simulate':<InfrastructureTwin mode="simulation"/>,'twin-optimize':<InfrastructureTwin mode="optimization"/>,'twin-history':<InfrastructureTwin mode="history"/>,
  };
  function navButton(item:Destination){const Icon=icons[item.icon];return <button key={item.id} type="button" aria-current={params.section===item.id?'page':undefined} title={collapsed?item.label:undefined}
   onClick={()=>navigateTo(item)} className={params.section===item.id?'nav-item active':'nav-item'}>
@@ -168,7 +170,7 @@ export function Shell(){
      {!active?<Empty title="Page not available" description="This section is unavailable to your workspace role or the URL is incorrect." action={<Button onClick={()=>navigateTo(quickLinks[0])}>Back to overview</Button>}/>
       :resolved.invalid?<Empty title="Project or environment unavailable" description="The selected project is archived, missing, or the environment is invalid. Choose a valid project before continuing." action={<Button onClick={()=>void navigate({to:workspacePath(scope.wid,'projects') as any})}>Choose project</Button>}/>
       :active.project&&!project?<Empty title="Create a project first" description="You can browse API services and documentation before creating a project. A project is only needed to submit work or create credentials." action={<Button onClick={()=>navigateTo(available.find(v=>v.id==='projects')||quickLinks[0])}><Plus size={14}/> View projects</Button>}/>
-      :<React.Fragment key={`${scope.wid}:${scope.pid}:${scope.environment}:${params.section}`}>{screens[params.section]}</React.Fragment>}
+      :<React.Fragment key={`${scope.wid}:${scope.pid}:${scope.environment}:${params.section.startsWith('twin')?'twin':params.section}`}>{screens[params.section]}</React.Fragment>}
     </main>
     <footer className="app-footer"><span><span className="status-dot"/> Test and production are separate.</span><button type="button" className="text-button" onClick={()=>navigateTo(docsDestination)}>Developer documentation <ArrowUpRight size={12}/></button></footer>
    </div>

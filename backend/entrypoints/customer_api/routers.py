@@ -33,3 +33,5 @@ from modules.privacy.interfaces.customer_router import router as router_14
 router.include_router(router_14)
 from modules.support.interfaces.customer_router import router as router_15
 router.include_router(router_15)
+from modules.infrastructure_twin.interfaces.customer_router import router as twin_router
+router.include_router(twin_router)
