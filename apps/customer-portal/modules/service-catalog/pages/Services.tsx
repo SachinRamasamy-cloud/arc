@@ -5,9 +5,9 @@ import {PageHead,Panel,Button,Badge,Empty,Loading,ErrorNotice} from '@arc/ui';
 import {moneyMicros} from '@arc/client';
 import {useScope,useApi,projectPath,workspacePath} from '../../../app/platform';
 
-const icons:Record<string,React.ReactNode>={data:<Braces size={21}/>,files:<FileJson2 size={21}/>,events:<Radio size={21}/>,records:<Database size={21}/>,workflows:<Workflow size={21}/>,identity:<UserRound size={21}/>,storage:<HardDrive size={21}/>,notifications:<Bell size={21}/>,realtime:<Activity size={21}/>,scheduling:<CalendarClock size={21}/>};
-const destinations:Record<string,string>={data:'playground',files:'files',events:'webhooks',records:'data',workflows:'studio'};
-const groups:Record<string,string>={data:'Processing',files:'Processing',events:'Processing',records:'Application backend',workflows:'Processing',identity:'Application backend',storage:'Application backend',notifications:'Communications',realtime:'Communications',scheduling:'Automation'};
+const icons:Record<string,React.ReactNode>={data:<Braces size={21}/>,files:<FileJson2 size={21}/>,events:<Radio size={21}/>,records:<Database size={21}/>,workflows:<Workflow size={21}/>,identity:<UserRound size={21}/>,storage:<HardDrive size={21}/>,'object-storage':<HardDrive size={21}/>,notifications:<Bell size={21}/>,realtime:<Activity size={21}/>,scheduling:<CalendarClock size={21}/>};
+const destinations:Record<string,string>={data:'playground',files:'files',events:'webhooks',records:'data',workflows:'studio','object-storage':'object-storage'};
+const groups:Record<string,string>={data:'Processing',files:'Processing',events:'Processing',records:'Application backend',workflows:'Processing',identity:'Application backend',storage:'Application backend','object-storage':'Infrastructure',notifications:'Communications',realtime:'Communications',scheduling:'Automation'};
 type Service={id:string;name:string;description:string;status:'available'|'roadmap';operations:string[];engine?:string};
 export function Services(){
  const scope=useScope(),navigate=useNavigate();
@@ -16,7 +16,7 @@ export function Services(){
  const [filter,setFilter]=useState<'all'|'available'|'roadmap'>('all');
  const [category,setCategory]=useState('all');
  const products=(query.data?.items||[]) as Service[];
- const rateFor=(id:string)=>{const key=({data:'processing',files:'storage',records:'records',events:'events'} as Record<string,string>)[id];return query.data?.rates?.find((r:any)=>r.service===key);};
+ const rateFor=(id:string)=>{const key=({data:'processing',files:'storage',records:'records',events:'events','object-storage':'object_storage'} as Record<string,string>)[id];return query.data?.rates?.find((r:any)=>r.service===key);};
  const categories=Array.from(new Set(products.map(p=>groups[p.id]||'Other')));
  const filtered=useMemo(()=>products.filter(p=>{
   const matches=(p.name+' '+p.description+' '+p.operations.join(' ')).toLowerCase().includes(search.toLowerCase());

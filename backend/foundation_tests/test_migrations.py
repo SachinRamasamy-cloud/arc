@@ -20,7 +20,7 @@ def test_fresh_migrations_match_models_and_repeat_safely(monkeypatch, settings):
     try:
         with engine.connect() as connection:
             assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003_usage_storage"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0007_object_storage"
         assert {"users", "sessions", "workspaces", "memberships"} <= set(inspect(engine).get_table_names())
     finally:
         engine.dispose()

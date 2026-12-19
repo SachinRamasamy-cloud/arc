@@ -1,14 +1,15 @@
 import React from 'react';
 import {Panel,InlineNote} from '@arc/ui';
 import {moneyMicros} from '@arc/client';
-export type WalletStats={ready:boolean;currency:'USD';environment:'test'|'live';balance_microusd:number;available_microusd:number;reserved_microusd:number;period_deposits_microusd:number;lifetime_deposits_microusd:number;period_spend_microusd:number;lifetime_spend_microusd:number;usage_events:number;frozen:boolean;services:{service:string;unit:string;quantity:number;amount_microusd:number;events:number}[];daily:{day:number;amount_microusd:number;events:number}[];projects:{project_id:string|null;name:string;amount_microusd:number;events:number}[]};
-const names:Record<string,string>={processing:'Data processing',records:'Application data',storage:'File storage',events:'Execution events'};
+export type WalletStats={ready:boolean;currency:'USD';environment:'test'|'live';balance_microusd:number;available_microusd:number;reserved_microusd:number;period_deposits_microusd:number;lifetime_deposits_microusd:number;period_spend_microusd:number;lifetime_spend_microusd:number;usage_events:number;frozen:boolean;object_storage_unsettled_microusd?:number;services:{service:string;unit:string;quantity:number;amount_microusd:number;events:number}[];daily:{day:number;amount_microusd:number;events:number}[];projects:{project_id:string|null;name:string;amount_microusd:number;events:number}[]};
+const names:Record<string,string>={processing:'Data processing',records:'Application data',storage:'Processing file storage',object_storage:'Object Storage',events:'Execution events'};
 export function WalletStatistics({stats}:{stats:WalletStats}){
  if(!stats.ready)return <InlineNote tone="warning">This historical wallet needs reconciliation before it can be displayed or used as USD. Existing records have not been converted automatically.</InlineNote>;
  const dayLabel=(t:number)=>new Date(t*1000).toISOString().slice(0,10);
  const max=Math.max(1,...stats.daily.map(d=>d.amount_microusd));
  return <div className="stack">
  {stats.environment==='test'&&<InlineNote>Sandbox balance and usage are simulated USD amounts with no cash value. Live funds are separate.</InlineNote>}
+ {(stats.object_storage_unsettled_microusd??0)>0&&<InlineNote tone="warning">Object Storage has {moneyMicros(stats.object_storage_unsettled_microusd)} in reviewed unpaid charges. New direct access is restricted until settlement.</InlineNote>}
  {stats.frozen&&<InlineNote tone="warning">Paid operations are paused pending a financial review.</InlineNote>}
  <div className="stat-grid">
  {([['Available balance',stats.available_microusd,'Current balance after reservations'],['Reserved',stats.reserved_microusd,'Held for admitted operations'],['Spend in selected month',stats.period_spend_microusd,'Settled wallet deductions'],['Deposits in selected month',stats.period_deposits_microusd,'Verified top-ups only']] as const).map(([label,value,hint])=><Panel key={label}><div className="stat-body"><span>{label}</span><strong>{moneyMicros(value)}</strong><small>{hint}</small></div></Panel>)}

@@ -15,3 +15,6 @@ from modules.privacy.interfaces.operator_router import router as router_5
 router.include_router(router_5)
 from modules.audit.interfaces.operator_router import router as router_6
 router.include_router(router_6)
+
+from modules.object_storage.interfaces.operator_router import router as object_storage_router
+router.include_router(object_storage_router)

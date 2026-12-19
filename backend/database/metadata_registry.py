@@ -26,4 +26,6 @@ from modules.infrastructure_twin.infrastructure.persistence import models as inf
 
 from modules.infrastructure_twin.infrastructure.persistence import allocations as infrastructure_allocation_models  # noqa: F401
 
+from modules.object_storage.infrastructure.persistence import models as object_storage_models  # noqa: F401
+
 __all__=["Base"]

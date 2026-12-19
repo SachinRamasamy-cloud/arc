@@ -38,3 +38,6 @@ router.include_router(twin_router)
 
 from modules.infrastructure_twin.interfaces.allocation_router import router as allocation_router
 router.include_router(allocation_router)
+
+from modules.object_storage.interfaces.customer_router import router as object_storage_router
+router.include_router(object_storage_router)

@@ -34,6 +34,7 @@ import {Support} from '../../modules/support/pages/Support';
 import {Analytics} from '../../modules/analytics/pages/Analytics';
 import {Billing} from '../../modules/billing/pages/Billing';
 import {HourlySpend} from '../../modules/billing/pages/HourlySpend';
+import {ObjectStorage} from '../../modules/object-storage/pages/ObjectStorage';
 import {AllocationPage} from '../../modules/infrastructure/pages/AllocationPage';
 import {DeveloperDocs} from '../../modules/documentation/pages/DeveloperDocs';
 import {resolveScope,readScope,saveScope} from '../scope';
@@ -120,7 +121,7 @@ export function Shell(){
   webhooks:<Webhooks/>,logs:<Logs/>,analytics:<Analytics/>,limits:<Limits/>,security:<Security/>,
   audit:<AuditPage/>,privacy:<Privacy/>,billing:<Billing/>,notifications:<Notifications/>,
   team:<Team/>,settings:<SettingsPage/>,support:<Support/>,
-  nodes:<AllocationPage mode="compute"/>,databases:<AllocationPage mode="database"/>,'object-storage':<AllocationPage mode="object-storage"/>,
+  nodes:<AllocationPage mode="compute"/>,databases:<AllocationPage mode="database"/>,'object-storage':<ObjectStorage/>,
   applications:<AllocationPage mode="application"/>,'deploy-requests':<AllocationPage mode="deploy"/>,'infra-inventory':<AllocationPage mode="all"/>,'gpu-nodes':<AllocationPage mode="gpu"/>,cache:<AllocationPage mode="cache"/>,networks:<AllocationPage mode="network"/>,'load-balancers':<AllocationPage mode="load-balancer"/>,'infra-workers':<AllocationPage mode="worker"/>,'infra-cost':<AllocationPage mode="forecast"/>,'hourly-spend':<HourlySpend/>,docs:<DeveloperDocs embedded/>,
   twin:<InfrastructureTwin mode="design"/>,'twin-simulate':<InfrastructureTwin mode="simulation"/>,'twin-optimize':<InfrastructureTwin mode="optimization"/>,'twin-history':<InfrastructureTwin mode="history"/>,
  };

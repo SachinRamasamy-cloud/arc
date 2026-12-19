@@ -97,3 +97,7 @@ Do not enable `ARC_LIVE_ENABLED` without documented release evidence.
 ### v0.3.3 UX changes
 
 See `docs/UX_SERVICES_DOCS_v0_3_3.md`, `docs/UPGRADE_v0_3_2_to_v0_3_3.md` and `VALIDATION_v0_3_3.md`. `/docs` is available from the portal and from the public API; it exposes only first-party consumer operations. All service categories appear in the catalog with accurate availability labels.
+
+## Independent Object Storage
+
+See [direct S3 Object Storage](docs/OBJECT_STORAGE.md) for setup, connection, billing and release gates. Processing Files remains a separate bounded service.

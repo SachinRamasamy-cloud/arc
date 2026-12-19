@@ -32,7 +32,7 @@ def public_catalog(settings):
             {'service':'storage', 'unit':'GB-month', 'rate_milli':settings.storage_gb_month_milli,
                 'formula':'1 GB-month = 1,000,000,000 bytes × 30 days; verified files only.'},
         ],
-        'policy': 'Included allowance is used first. Prepaid consumption is not charged again by Stripe. Platform-caused job failures release reservations.',
+        'policy': 'Included allowance is used first. Prepaid consumption is not charged again by Stripe. Platform-caused job failures release reservations.' if settings.legacy_billing_enabled else 'Verified USD wallet deposits fund settled usage. Platform-caused processing failures release reservations; direct Object Storage usage is settled separately after reconciliation.',
     }
 
 

@@ -14,6 +14,7 @@ export const safeMessages: Record<string, string> = {
   CAPACITY_REACHED: 'Your processing capacity is currently in use.',
   INSUFFICIENT_CREDITS: 'There is not enough available balance for this request.',
   INSUFFICIENT_FUNDS: 'Add funds to your wallet before using this service.',
+  STORAGE_REVIEW_REQUIRED: 'Storage usage reconciliation is overdue. Contact support before renewing access.',
   WALLET_MIGRATION_REQUIRED: 'This wallet needs historical balance reconciliation. Contact support before using paid services.',
   BUDGET_EXCEEDED: 'This request would exceed your configured budget.',
   POLICY_LIMIT: 'This value exceeds your available allowance.',

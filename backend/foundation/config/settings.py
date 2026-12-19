@@ -27,6 +27,21 @@ class Settings(BaseSettings):
     r2_bucket: str = ''
     r2_access_key: str = ''
     r2_secret_key: str = ''
+    # Independent storage account; never expose these management credentials to clients.
+    object_storage_enabled: bool = False
+    object_storage_billing_approved: bool = False
+    object_storage_account_id: str = ''
+    object_storage_management_token: str = ''
+    object_storage_token_manager: str = ''
+    object_storage_analytics_token: str = ''
+    object_storage_read_group: str = ''
+    object_storage_write_group: str = ''
+    object_storage_key_ttl_seconds: int = 86400
+    object_storage_min_available_microusd: int = 1_000_000
+    object_storage_price_version: str = 'development-storage-1'
+    object_storage_storage_rate_microusd: int = 30_000
+    object_storage_class_a_rate_microusd: int = 5_000_000
+    object_storage_class_b_rate_microusd: int = 500_000
     stripe_secret_key: str = ''
     stripe_webhook_secret: str = ''
     stripe_credit_price_id: str = ''
@@ -92,6 +107,23 @@ class Settings(BaseSettings):
             raise ValueError('A bounded price version is required')
         if self.env not in {'development', 'test', 'production'}:
             raise ValueError('Unknown environment')
+        import re
+        if not 900 <= self.object_storage_key_ttl_seconds <= 604800:
+            raise ValueError('Object storage keys require a bounded expiry (15 minutes to 7 days)')
+        rates=(self.object_storage_storage_rate_microusd,self.object_storage_class_a_rate_microusd,self.object_storage_class_b_rate_microusd)
+        if any(not 0 <= rate <= 1_000_000_000 for rate in rates) or not 100 <= self.object_storage_min_available_microusd <= 1_000_000_000:
+            raise ValueError('Invalid object storage rates or wallet safety threshold')
+        if not self.object_storage_price_version or len(self.object_storage_price_version)>64:
+            raise ValueError('An object storage price version is required')
+        if self.object_storage_enabled:
+            if not (self.object_storage_billing_approved and self.live_enabled and self.pricing_approved and not self.legacy_billing_enabled and self.legal_approved and self.security_qualified):
+                raise ValueError('Object storage requires approved billing, live access, legal and security qualification')
+            if self.object_storage_price_version.startswith('development'):
+                raise ValueError('Publish approved object storage pricing before enabling it')
+            if not all(re.fullmatch(r'[0-9a-f]{32}',v) for v in (self.object_storage_account_id,self.object_storage_read_group,self.object_storage_write_group)):
+                raise ValueError('Configure the Cloudflare account and bucket-item permission group IDs')
+            if not all((self.object_storage_management_token,self.object_storage_token_manager,self.object_storage_analytics_token)):
+                raise ValueError('Configure independent R2 management, token and analytics credentials')
         if self.env == 'production':
             missing = []
             if not self.database_url.startswith('postgresql'): missing.append('PostgreSQL')

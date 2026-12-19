@@ -23,7 +23,7 @@ def test_architecture_guard():
     assert inspect_architecture()==[]
 
 def test_metadata_table_names_preserved():
-    expected={'action_tokens','allowances','api_keys','audit_events','credit_allocations','credit_ledger','customer_records','files','invoices','jobs','mail_outbox','memberships','multipart_uploads','mutation_receipts','notifications','payments','plan_prices','privacy_requests','projects','request_logs','run_events','sessions','storage_intervals','storage_statements','stripe_events','support_tickets','usage_counters','usage_events','usage_prices','users','wallets','webhook_deliveries','webhook_endpoints','workflow_versions','workflows','workspaces','infrastructure_blueprints','infrastructure_budgets','infrastructure_allocations','infrastructure_allocation_items'}
+    expected={'action_tokens','allowances','api_keys','audit_events','credit_allocations','credit_ledger','customer_records','files','invoices','jobs','mail_outbox','memberships','multipart_uploads','mutation_receipts','notifications','payments','plan_prices','privacy_requests','projects','request_logs','run_events','sessions','storage_intervals','storage_statements','stripe_events','support_tickets','usage_counters','usage_events','usage_prices','users','wallets','webhook_deliveries','webhook_endpoints','workflow_versions','workflows','workspaces','infrastructure_blueprints','infrastructure_budgets','infrastructure_allocations','infrastructure_allocation_items','storage_buckets','storage_access_keys','storage_usage_samples','storage_charge_days'}
     assert set(Base.metadata.tables)==expected
 
 def test_route_surface_isolation_and_unique_paths():

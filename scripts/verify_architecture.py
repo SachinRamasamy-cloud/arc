@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 MODULES=ROOT/'backend/modules'
-EXPECTED={'identity','tenancy','projects','service_catalog','api_credentials','authorization','rate_limits','uploads','files','application_data','processing_capabilities','workflows','executions','realtime_events','webhooks','metering','pricing','wallets','subscriptions','payments','invoices','notifications','security_center','audit','privacy','support','analytics','platform_operations','infrastructure_twin'}
+EXPECTED={'identity','tenancy','projects','service_catalog','api_credentials','authorization','rate_limits','uploads','files','application_data','processing_capabilities','workflows','executions','realtime_events','webhooks','metering','pricing','wallets','subscriptions','payments','invoices','notifications','security_center','audit','privacy','support','analytics','platform_operations','infrastructure_twin','object_storage'}
 
 def inspect_architecture():
     errors=[]

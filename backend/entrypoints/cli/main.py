@@ -44,6 +44,8 @@ def main():
                 if time.time()-last>60:
                     from modules.metering.application.accounting import meter_storage_batch
                     meter_storage_batch(database,settings)
+                    from modules.object_storage.application.worker import run_batch as object_storage_batch
+                    object_storage_batch(database,settings)
                     recover_expired(database,settings);reminders(database,settings);cleanup_expired(database,settings,store);last=time.time()
                 if not work: time.sleep(0.5)
             except KeyboardInterrupt: break
@@ -67,8 +69,9 @@ def main():
             user=User(email=email,name='Alex Morgan',verified=True,password_hash=password_hash(password));db.add(user);db.flush()
             workspace=Workspace(name='Personal workspace');db.add(workspace);db.flush()
             db.add(Membership(user_id=user.id,workspace_id=workspace.id,role='owner'))
-            db.add_all([Wallet(workspace_id=workspace.id,environment='test'),Wallet(workspace_id=workspace.id,environment='live')]);db.flush()
-            grant(db,workspace.id,'test',100_000,'sandbox:'+workspace.id,'Test credits — no cash value')
+            currency=None if settings.legacy_billing_enabled else 'usd'
+            db.add_all([Wallet(workspace_id=workspace.id,environment='test',currency=currency),Wallet(workspace_id=workspace.id,environment='live',currency=currency)]);db.flush()
+            grant(db,workspace.id,'test',100_000,'sandbox:'+workspace.id,'Sandbox funds — no cash value')
             db.add(Project(workspace_id=workspace.id,name='My first API',description='Development project'))
             db.commit()
         print('Customer email:',email,'\nGenerated password:',password,'\nNo live balance or fictional traffic was created.');return

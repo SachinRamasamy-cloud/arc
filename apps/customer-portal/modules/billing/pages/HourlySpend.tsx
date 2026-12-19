@@ -26,7 +26,7 @@ function CurrentRateEstimate({prices}:{prices:Price}){
     <tr><td>Processing</td><td>{money(estimate.processingMilli)}</td></tr><tr><td>Application Records</td><td>{money(estimate.recordsMilli)}</td></tr><tr><td>Verified file retention</td><td>{money(estimate.storageMilli)}</td></tr><tr><th>Total</th><th>{money(estimate.totalMilli)}</th></tr>
    </tbody></table></div>
   </>}
-  <p className="small muted">Records and storage use cumulative settlement rounding; the estimate shows unrounded allocation. Compute nodes, managed SQL databases and general object storage have no configured prices and are excluded.</p>
+  <p className="small muted">Records and storage use cumulative settlement rounding; the estimate shows unrounded allocation. Compute nodes, managed SQL databases and independent Object Storage are excluded from this processing-only estimator. See the Object Storage page for its rates.</p>
  </div></Panel>;
 }
 

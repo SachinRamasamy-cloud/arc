@@ -4,6 +4,7 @@ from modules.wallets.public import Wallet,Ledger
 from modules.wallets.domain.money import to_microusd
 from modules.metering.public import UsageEvent
 from modules.projects.public import Project
+from modules.object_storage.public import StorageBucket, StorageChargeDay
 
 def monetary_rates(settings):
     return [
@@ -12,6 +13,9 @@ def monetary_rates(settings):
         {'service':'records','unit':'1,000 successful API operations','rate_microusd':to_microusd(settings.records_per_1000_milli)},
         {'service':'storage','unit':'GB-month','rate_microusd':to_microusd(settings.storage_gb_month_milli)},
         {'service':'events','unit':'event delivery','rate_microusd':0},
+        {'service':'object_storage','unit':'GB-month (independent bucket)','rate_microusd':settings.object_storage_storage_rate_microusd},
+        {'service':'object_storage','unit':'million Class A operations','rate_microusd':settings.object_storage_class_a_rate_microusd},
+        {'service':'object_storage','unit':'million Class B operations','rate_microusd':settings.object_storage_class_b_rate_microusd},
     ]
 
 def wallet_statistics(db,wid,environment,start,end):
@@ -30,7 +34,8 @@ def wallet_statistics(db,wid,environment,start,end):
     daily_rows=db.execute(select(day,func.sum(UsageEvent.prepaid_milli),func.count(UsageEvent.id)).where(*filters).group_by(day)).all()
     by_day={int(d):(usd(a),int(n)) for d,a,n in daily_rows}
     project_rows=db.execute(select(UsageEvent.project_id,Project.name,func.sum(UsageEvent.prepaid_milli),func.count(UsageEvent.id)).outerjoin(Project,(Project.id==UsageEvent.project_id)&(Project.workspace_id==wid)).where(*filters).group_by(UsageEvent.project_id,Project.name)).all()
-    return {'ready':True,'currency':'USD','environment':environment,'period_start':start,'period_end':end,
+    arrears=db.scalar(select(func.coalesce(func.sum(StorageChargeDay.charge_quanta),0)).join(StorageBucket,StorageBucket.id==StorageChargeDay.bucket_id).where(StorageBucket.workspace_id==wid,StorageBucket.environment==environment,StorageChargeDay.settled_at.is_(None)))
+    return {'object_storage_unsettled_microusd':usd(arrears),'ready':True,'currency':'USD','environment':environment,'period_start':start,'period_end':end,
         'balance_microusd':usd(value.balance_milli),'reserved_microusd':usd(value.held_milli),
         'available_microusd':usd(value.balance_milli-value.held_milli),'lifetime_spend_microusd':usd(value.spent_milli),
         'lifetime_deposits_microusd':usd(all_deposits),'period_deposits_microusd':usd(monthly_deposits),

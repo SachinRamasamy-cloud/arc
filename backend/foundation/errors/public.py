@@ -15,6 +15,7 @@ MESSAGES={
  'RATE_LIMITED':(429,'Too many requests. Please wait before trying again.'),
  'INSUFFICIENT_CREDITS':(402,'There is not enough available balance for this request.'),
  'INSUFFICIENT_FUNDS':(402,'There is not enough available wallet balance for this request.'),
+ 'STORAGE_REVIEW_REQUIRED':(409,'Object Storage usage reconciliation is overdue. New direct credentials are temporarily paused.'),
  'WALLET_MIGRATION_REQUIRED':(409,'This wallet requires historical balance reconciliation before monetary billing can be enabled.'),
  'BUDGET_EXCEEDED':(402,'This request would exceed the configured spending limit.'),
  'CAPACITY_REACHED':(429,'Your concurrent processing limit has been reached.'),
