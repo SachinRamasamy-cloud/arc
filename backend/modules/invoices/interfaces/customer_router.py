@@ -52,4 +52,22 @@ def hourly(wid:str, request:Request, environment:str='test',
         raise PublicError('INVALID_INPUT')
     result=hourly_usage(db,wid,environment,now(),hours)
     result['prices']=public_catalog(request.app.state.settings)
+    from modules.wallets.application.use_cases import wallet
+    from modules.wallets.domain.money import to_microusd
+    result['wallet_ready']=wallet(db,wid,environment).currency=='usd'
+    if result['wallet_ready']:
+        result['currency']='USD'
+        for bucket in result['buckets']:
+            bucket['amount_microusd']=to_microusd(bucket['prepaid_milli'])
+            for service in bucket['services']: service['amount_microusd']=to_microusd(service['prepaid_milli'])
     return result
+
+
+@router.get('/workspaces/{wid}/wallet')
+def monetary_wallet(wid:str,request:Request,environment:str='live',month:str|None=None,db=Depends(db_session)):
+    from modules.invoices.application.billing_views import billing_view
+    user=actor(request,db);workspace,_=workspace_access(db,wid,user,'finance')
+    data=billing_view(db,request.app.state.settings,workspace,environment,month)
+    return {'wallet':data['wallet_summary'],'topup_available':data['wallet_topup_available'],
+            'limits':data['prices']['wallet'],'rates':data['prices']['monetary_rates'],
+            'pricing_approved':data['prices_approved']}

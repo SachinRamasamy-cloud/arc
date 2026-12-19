@@ -6,7 +6,8 @@ from modules.payments.public import Payment, StripeEvent
 from modules.wallets.public import Allowance, Wallet
 from modules.pricing.public import PlanPrice
 from foundation.clock import now
-from modules.wallets.application.use_cases import grant
+from modules.wallets.application.use_cases import grant, require_monetary_wallet, wallet
+from modules.wallets.domain.money import topup_quanta
 from modules.notifications.application.use_cases import notify
 from modules.audit.application.use_cases import audit
 from foundation.errors.public import PublicError
@@ -36,6 +37,18 @@ class StripeGateway:
         return workspace.stripe_customer
     def checkout(self,workspace,payment):
         settings=self.settings
+        if payment.kind=='wallet_topup':
+            data={'mode':'payment','line_items[0][price_data][currency]':'usd',
+                'line_items[0][price_data][product_data][name]':'ARC wallet funds',
+                'line_items[0][price_data][unit_amount]':str(payment.amount_minor),
+                'line_items[0][quantity]':'1','success_url':settings.portal_origin+'/w/'+workspace.id+'/billing?checkout=return',
+                'cancel_url':settings.portal_origin+'/w/'+workspace.id+'/billing?checkout=canceled',
+                'client_reference_id':payment.id,'metadata[payment_id]':payment.id,
+                'metadata[workspace_id]':workspace.id,'payment_intent_data[metadata][payment_id]':payment.id,
+                'payment_intent_data[metadata][workspace_id]':workspace.id,'invoice_creation[enabled]':'true'}
+            if workspace.stripe_customer: data['customer']=workspace.stripe_customer
+            else: data['customer_creation']='always'
+            return self.request('POST','/v1/checkout/sessions',data,'checkout:'+payment.id)
         price=payment.price_id or (settings.stripe_credit_price_id if payment.kind=='credits' else settings.stripe_plan_price_id)
         if not price: raise PublicError('INTEGRATION_UNAVAILABLE')
         # The server selects the price and grant size. The browser cannot supply amounts or workspace metadata.
@@ -45,6 +58,11 @@ class StripeGateway:
         if payment.kind=='subscription': data['subscription_data[metadata][workspace_id]']=workspace.id
         return self.request('POST','/v1/checkout/sessions',data,'checkout:'+payment.id)
     def validate_price(self,payment):
+        if payment.kind=='wallet_topup':
+            # The Checkout price is created directly from the immutable local amount.
+            if payment.currency!='usd' or payment.credit_milli!=topup_quanta(payment.amount_minor,1,10_000_000):
+                raise PublicError('INVALID_INPUT')
+            return True
         price_id=payment.price_id
         if not price_id: raise PublicError('INTEGRATION_UNAVAILABLE')
         price=self.request('GET','/v1/prices/'+price_id)
@@ -105,8 +123,19 @@ def handle_event(db,settings,gateway,event):
             customer=obj.get('customer')
             if workspace.stripe_customer and customer!=workspace.stripe_customer: raise PublicError('INVALID_INPUT')
             if customer: workspace.stripe_customer=customer
+            if payment.kind=='wallet_topup':
+                require_monetary_wallet(db,workspace.id,'live')
+                if obj.get('mode')!='payment' or obj.get('metadata',{}).get('payment_id')!=payment.id or not isinstance(obj.get('payment_intent'),str) or not obj['payment_intent'].startswith('pi_'):
+                    raise PublicError('INVALID_INPUT')
+                # No discounts or taxes are configured for this development top-up. Fail closed
+                # if a provider result does not match the requested deposit.
+                if obj.get('amount_total')!=payment.amount_minor or payment.currency!='usd' or payment.credit_milli!=topup_quanta(payment.amount_minor,1,10_000_000):
+                    raise PublicError('INVALID_INPUT')
+                grant(db,workspace.id,'live',payment.credit_milli,'wallet-topup:'+payment.id,'Wallet top-up')
+            elif payment.kind=='credits':
+                if wallet(db,workspace.id,'live').currency=='usd': raise PublicError('CONFLICT')
+                grant(db,workspace.id,'live',payment.credit_milli,'stripe:'+payment.checkout_id,'Purchased credit pack')
             payment.state='paid';payment.payment_intent=obj.get('payment_intent')
-            if payment.kind=='credits': grant(db,workspace.id,'live',payment.credit_milli,'stripe:'+payment.checkout_id,'Purchased credit pack')
             notify(db,settings,workspace.id,'billing','Payment confirmed','Your payment was verified. Open Billing for the details.','payment:'+payment.id,'billing')
     elif kind in ('customer.subscription.created','customer.subscription.updated','customer.subscription.deleted'):
         workspace=db.scalar(select(Workspace).where(Workspace.stripe_customer==obj.get('customer')))
@@ -137,7 +166,7 @@ def handle_event(db,settings,gateway,event):
             eligible=[line for line in lines if db.get(PlanPrice,line.get('price',{}).get('id') or line.get('pricing',{}).get('price_details',{}).get('price') or '')]
             # A plan-change/proration invoice must not mint another full monthly allowance.
             eligible=[line for line in eligible if not line.get('proration',False) and not line.get('parent',{}).get('subscription_item_details',{}).get('proration',False)]
-            if len(eligible)==1 and obj.get('billing_reason') in ('subscription_create','subscription_cycle'):
+            if wallet(db,workspace.id,'live').currency!='usd' and len(eligible)==1 and obj.get('billing_reason') in ('subscription_create','subscription_cycle'):
                 period=eligible[0].get('period',{}).get('end')
                 subscription=obj.get('subscription') or obj.get('parent',{}).get('subscription_details',{}).get('subscription')
                 selected=eligible[0].get('price',{}).get('id') or eligible[0].get('pricing',{}).get('price_details',{}).get('price')

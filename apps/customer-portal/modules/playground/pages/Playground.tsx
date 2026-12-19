@@ -2,7 +2,7 @@ import React, {useMemo, useRef, useState} from 'react';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
 import {ArrowRight, FileJson, Play, Plus, Trash2} from 'lucide-react';
 import {Badge, Button, Empty, ErrorNotice, Field, InlineNote, Loading, PageHead, Panel} from '@arc/ui';
-import {bytes, credits} from '@arc/client';
+import {bytes, moneyMicros} from '@arc/client';
 import {buildPlaygroundRequest, discoverFields, PlaygroundInputError} from '@arc/client/playground';
 import type {FieldMapping, PlaygroundOperation} from '@arc/client/playground';
 import {api, projectPath, useApi, useScope} from '../../../app/platform';
@@ -31,7 +31,7 @@ export function Playground() {
   const [requiredFields, setRequiredFields] = useState('');
   const [lowercaseFields, setLowercaseFields] = useState('email');
   const [mappings, setMappings] = useState<FieldMapping[]>(starterMappings);
-  const [maxCredits, setMaxCredits] = useState('10');
+  const [maxCostUsd, setMaxCostUsd] = useState('1.00');
   const [formError, setFormError] = useState('');
   const [quote, setQuote] = useState<any>(null);
   const [run, setRun] = useState<any>(null);
@@ -101,7 +101,7 @@ export function Playground() {
       }
       const body = buildPlaygroundRequest({
         operation, input, fileId: inputMode === 'file' ? fileId : undefined,
-        requiredFields, lowercaseFields, mappings, maxCredits,
+        requiredFields, lowercaseFields, mappings, maxCostUsd,
       });
       if (inputMode === 'file' && !matchingFiles.some(file => file.id === fileId)) {
         throw new PlaygroundInputError('Select a verified file compatible with this operation.');
@@ -189,9 +189,9 @@ export function Playground() {
               {mappings.length === 0 && <p className="muted small">No mappings yet. Existing field names will be kept.</p>}
             </section>
           </>}
-          <Field label="Maximum credits per execution" hint="The server determines the actual charge before admitting the job.">
-            <input type="number" min="0" max="1000" step="0.001" value={maxCredits}
-              onChange={event => {changed(); setMaxCredits(event.target.value);}}/>
+          <Field label="Maximum cost per execution (USD)" hint="The server determines the actual charge before admitting the job.">
+            <input type="number" min="0" max="100" step="0.0001" value={maxCostUsd}
+              onChange={event => {changed(); setMaxCostUsd(event.target.value);}}/>
           </Field>
           {formError && <p role="alert" className="error-text">{formError}</p>}
           {estimate.error && <ErrorNotice error={estimate.error}/>}
@@ -204,9 +204,9 @@ export function Playground() {
       </Panel>
       <div className="stack">
         {quote && <Panel title="Cost preview"><div className="panel-body">
-          <div className="credit-number">{credits(quote.estimated_milli)}<small>credits</small></div>
+          <div className="credit-number">{moneyMicros(quote.estimated_microusd)}<small>estimated cost</small></div>
           <p className="muted">{bytes(quote.input_bytes)} input · price version {quote.price_version}</p>
-          <InlineNote>{quote.is_test ? 'Test credits have no cash value.' : 'Credits are reserved before processing and settled after a valid result.'}</InlineNote>
+          <InlineNote>{quote.is_test ? 'Sandbox funds have no cash value.' : 'The amount is reserved before processing and settled after a valid result.'}</InlineNote>
         </div></Panel>}
         {run ? <ExecutionDetail jobId={run.id}/> : <Panel><Empty icon={<FileJson size={24}/>} title="Your result starts here"
           description="Choose an operation and send a request. This view shows actual processing events, not a recorded animation."/></Panel>}

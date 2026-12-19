@@ -16,10 +16,11 @@ from modules.tenancy.public import Workspace
 from modules.audit.application.use_cases import audit
 from modules.notifications.application.use_cases import notify
 from modules.wallets.application.use_cases import wallet
+from modules.wallets.domain.money import from_microusd, to_microusd
 from modules.pricing.application.use_cases import quote_cost
 
 def prepare_request(db,project,env,body,settings=None):
-    payload=body.model_dump(exclude={'max_credits_milli'})
+    payload=body.model_dump(exclude={'max_credits_milli','max_cost_microusd'})
     steps=[]
     if body.operation=='workflow':
         flow=db.scalar(select(Workflow).where(Workflow.id==body.workflow_id,Workflow.project_id==project.id))
@@ -60,7 +61,11 @@ def admit(db,settings,limiter,project,env,body,idem,actor):
         return existing,False
     from modules.pricing.application.pricing import ensure_price
     ensure_price(db,settings)
-    if body.max_credits_milli<cost: raise PublicError('BUDGET_EXCEEDED')
+    maximum=body.max_credits_milli
+    if body.max_cost_microusd is not None:
+        try: maximum=from_microusd(body.max_cost_microusd)
+        except ValueError: raise PublicError('INVALID_INPUT')
+    if maximum<cost: raise PublicError('BUDGET_EXCEEDED')
     wid=project.workspace_id
     limiter.check([(f'lim:{{{wid}}}:all',600),(f'lim:{{{wid}}}:{project.id}',project.rpm)])
     active=db.scalar(select(func.count(Job.id)).where(Job.project_id==project.id,Job.environment==env,Job.state.in_(['queued','running'])))
@@ -69,8 +74,9 @@ def admit(db,settings,limiter,project,env,body,idem,actor):
     check_project_budget(db,project,env,cost)
     allowance=None;included=0;allocations=[]
     value=wallet(db,wid,env)
+    if not settings.legacy_billing_enabled and value.currency!='usd': raise PublicError('WALLET_MIGRATION_REQUIRED')
     if value.frozen: raise PublicError('FORBIDDEN')
-    if env=='live':
+    if env=='live' and value.currency!='usd':
         for candidate in db.scalars(select(Allowance).where(Allowance.workspace_id==wid,Allowance.expires_at>now(),Allowance.balance_milli>Allowance.held_milli).order_by(Allowance.expires_at,Allowance.id).execution_options(populate_existing=True)):
             take=min(cost-included,candidate.balance_milli-candidate.held_milli)
             if take:
@@ -79,11 +85,12 @@ def admit(db,settings,limiter,project,env,body,idem,actor):
             if included==cost: break
     paid=cost-included
     result=db.execute(update(Wallet).where(Wallet.workspace_id==wid,Wallet.environment==env,Wallet.frozen.is_(False),Wallet.balance_milli-Wallet.held_milli>=paid).values(held_milli=Wallet.held_milli+paid))
-    if result.rowcount!=1: raise PublicError('INSUFFICIENT_CREDITS')
+    if result.rowcount!=1: raise PublicError('INSUFFICIENT_FUNDS' if value.currency=='usd' else 'INSUFFICIENT_CREDITS')
     job=Job(workspace_id=wid,project_id=project.id,environment=env,operation=body.operation,idempotency_key=idem,fingerprint=fingerprint,input_data=payload,file_id=body.file_id,reserved_milli=cost,reserved_paid_milli=paid,reserved_allowance_milli=included,allowance_id=allowance.id if allowance else None)
     job.price_version=settings.price_version
     job.input_bytes=size
     job.price_snapshot={'base_milli':settings.processing_base_milli,'kib_milli':settings.processing_kib_milli,'steps':len(payload.get('compiled') or [1])}
+    if value.currency=='usd': job.price_snapshot.update(currency='USD',base_microusd=to_microusd(settings.processing_base_milli),per_kib_microusd=to_microusd(settings.processing_kib_milli))
     db.add(job);db.flush()
     for allowance_id, reserved in allocations:
         db.add(CreditAllocation(job_id=job.id,allowance_id=allowance_id,reserved_milli=reserved))
@@ -94,6 +101,8 @@ def admit(db,settings,limiter,project,env,body,idem,actor):
 
 def public_job(job,include_result=False):
     d={k:getattr(job,k) for k in ('id','project_id','environment','operation','state','billing_state','reserved_milli','charged_milli','created_at','started_at','completed_at','error_code','attempt','result_digest','price_version','input_bytes')}
+    if (job.price_snapshot or {}).get('currency')=='USD':
+        d.update(currency='USD',reserved_microusd=to_microusd(job.reserved_milli),charged_microusd=to_microusd(job.charged_milli))
     if include_result: d['result']=job.result
     return d
 

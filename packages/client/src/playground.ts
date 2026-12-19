@@ -1,5 +1,5 @@
 /** A pure, browser-independent adapter for the currently published processing contract. */
-import {parseData} from './core';
+import {parseData,parseUsdMicros} from './core';
 
 export type PlaygroundOperation = 'validate' | 'normalize' | 'csv_to_json' | 'json_to_csv';
 export type FieldMapping = {source: string; target: string};
@@ -10,7 +10,9 @@ export type PlaygroundConfig = {
   requiredFields: string;
   lowercaseFields: string;
   mappings: FieldMapping[];
-  maxCredits: string;
+  /** Legacy client input; new callers specify USD directly. */
+  maxCredits?: string;
+  maxCostUsd?: string;
 };
 
 export class PlaygroundInputError extends Error {
@@ -57,10 +59,17 @@ export function buildPlaygroundRequest(config: PlaygroundConfig) {
   if (!VALID_OPERATIONS.has(config.operation)) {
     throw new PlaygroundInputError('The selected operation is not supported.');
   }
-  const maxCredits = Number(config.maxCredits);
-  if (!config.maxCredits.trim() || !Number.isFinite(maxCredits) || maxCredits < 0 || maxCredits > 1000 ||
-      Math.abs(maxCredits * 1000 - Math.round(maxCredits * 1000)) > 1e-7) {
-    throw new PlaygroundInputError('Enter a maximum cost between 0 and 1,000 credits, with up to three decimal places.');
+  let budget:{max_cost_microusd:number}|{max_credits_milli:number};
+  if(config.maxCostUsd!==undefined){
+    const amount=parseUsdMicros(config.maxCostUsd,100_000_000);
+    if(amount===null)throw new PlaygroundInputError('Enter a maximum cost between $0 and $100, with up to four decimal places.');
+    budget={max_cost_microusd:amount};
+  }else{
+    const maxCredits=Number(config.maxCredits);
+    if(!config.maxCredits?.trim() || !Number.isFinite(maxCredits) || maxCredits<0 || maxCredits>1000 ||
+       Math.abs(maxCredits*1000-Math.round(maxCredits*1000))>1e-7)
+      throw new PlaygroundInputError('Enter a valid maximum cost.');
+    budget={max_credits_milli:Math.round(maxCredits*1000)};
   }
   if (config.fileId && !/^[A-Za-z0-9_-]{1,96}$/.test(config.fileId)) {
     throw new PlaygroundInputError('Select an available verified file.');
@@ -86,7 +95,7 @@ export function buildPlaygroundRequest(config: PlaygroundConfig) {
     required_fields: config.operation === 'validate' ? fields(config.requiredFields) : [],
     lowercase: config.operation === 'normalize' ? fields(config.lowercaseFields) : [],
     mappings: config.operation === 'normalize' ? createMappings(config.mappings) : {},
-    max_credits_milli: Math.round(maxCredits * 1000),
+    ...budget,
   };
 }
 

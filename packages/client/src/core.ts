@@ -12,7 +12,9 @@ export const safeMessages: Record<string, string> = {
   ORIGIN_BLOCKED: 'This connection is not allowed.',
   RATE_LIMITED: 'Too many requests. Wait a moment before trying again.',
   CAPACITY_REACHED: 'Your processing capacity is currently in use.',
-  INSUFFICIENT_CREDITS: 'There are not enough available credits for this request.',
+  INSUFFICIENT_CREDITS: 'There is not enough available balance for this request.',
+  INSUFFICIENT_FUNDS: 'Add funds to your wallet before using this service.',
+  WALLET_MIGRATION_REQUIRED: 'This wallet needs historical balance reconciliation. Contact support before using paid services.',
   BUDGET_EXCEEDED: 'This request would exceed your configured budget.',
   POLICY_LIMIT: 'This value exceeds your available allowance.',
   LIVE_UNAVAILABLE: 'Live access is not enabled. Continue in the test environment.',
@@ -92,4 +94,27 @@ export function paymentDestination(url: unknown): string {
   const parsed=new URL(url);
   if(parsed.protocol!=='https:' || !['checkout.stripe.com','billing.stripe.com'].includes(parsed.hostname) || parsed.username || parsed.password) throw new ApiError('SERVICE_UNAVAILABLE',503);
   return parsed.href;
+}
+
+
+/** Format server-authoritative integer microUSD; sub-cent usage is visible. */
+export function moneyMicros(amount: number | null | undefined): string {
+  if (typeof amount !== 'number' || !Number.isSafeInteger(amount)) return '—';
+  return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:6}).format(amount/1_000_000);
+}
+
+/** Parse decimal USD without floating-point multiplication or exponent syntax. */
+function parseUsd(value:string,precision:number,maximum:number):number|null {
+  const match=value.trim().match(/^([0-9]{1,9})(?:\.([0-9]+))?$/);
+  if(!match || (match[2]?.length||0)>precision)return null;
+  const scale=10**precision;
+  const amount=Number(match[1])*scale+Number((match[2]||'').padEnd(precision,'0'));
+  return Number.isSafeInteger(amount)&&amount<=maximum?amount:null;
+}
+export function parseUsdMinor(value:string,maximum=100_000):number|null {
+  return parseUsd(value,2,maximum);
+}
+export function parseUsdMicros(value:string,maximum=1_000_000_000):number|null {
+  const units=parseUsd(value,4,Math.floor(maximum/100));
+  return units===null?null:units*100;
 }

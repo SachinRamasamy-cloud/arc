@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     stripe_webhook_secret: str = ''
     stripe_credit_price_id: str = ''
     stripe_plan_price_id: str = ''
+    # Legacy purchase paths are retained only for an explicitly controlled transition.
+    legacy_billing_enabled: bool = False
+    wallet_topup_min_minor: int = 100
+    wallet_topup_max_minor: int = 100_000
     stripe_credit_pack_milli: int = 100_000
     stripe_credit_pack_minor: int = 1000
     stripe_plan_minor: int = 2900
@@ -78,6 +82,12 @@ class Settings(BaseSettings):
             raise ValueError('Billing rates must be nonnegative')
         if self.currency not in ('usd','eur','gbp','inr'):
             raise ValueError('This release supports USD, EUR, GBP and INR minor units only')
+        if not self.legacy_billing_enabled and self.currency != 'usd':
+            raise ValueError('Monetary wallets currently require USD')
+        if not 100 <= self.wallet_topup_min_minor <= self.wallet_topup_max_minor <= 10_000_000:
+            raise ValueError('Invalid wallet top-up bounds')
+        if self.env == 'production' and self.live_enabled and not self.legacy_billing_enabled and not self.stripe_secret_key.startswith('sk_live_'):
+            raise ValueError('Production monetary wallets require live Stripe credentials')
         if not self.price_version or len(self.price_version) > 64:
             raise ValueError('A bounded price version is required')
         if self.env not in {'development', 'test', 'production'}:

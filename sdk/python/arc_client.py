@@ -43,10 +43,13 @@ class ArcClient:
             raise ArcAPIError(response.status_code, code, ref[:64])
         return body
 
-    def run(self, *, operation: str, data: Any = None, file_id: str | None = None, idempotency_key: str, max_credits_milli: int = 10000, **options: Any) -> dict[str, Any]:
+    def run(self, *, operation: str, data: Any = None, file_id: str | None = None, idempotency_key: str, max_cost_microusd: int | None = None, max_credits_milli: int | None = None, **options: Any) -> dict[str, Any]:
         if not idempotency_key:
             raise ValueError('Supply and retain an idempotency key for this operation.')
-        payload = {'operation': operation, 'data': data, 'max_credits_milli': max_credits_milli, **options}
+        if max_cost_microusd is not None and max_credits_milli is not None:
+            raise ValueError('Specify only one cost limit.')
+        limit = {'max_credits_milli': max_credits_milli} if max_credits_milli is not None else {'max_cost_microusd': 1_000_000 if max_cost_microusd is None else max_cost_microusd}
+        payload = {'operation': operation, 'data': data, **limit, **options}
         if file_id:
             payload['file_id'] = file_id
         return self._request('POST', '/v1/jobs', json=payload, headers={'Idempotency-Key': idempotency_key})

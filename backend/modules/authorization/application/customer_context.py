@@ -10,5 +10,8 @@ def env_guard(request,db,user,env):
 
 
 def project_view(project):
-    return {k:getattr(project,k) for k in ('id','workspace_id','name','description','archived','rpm','concurrency','monthly_cap_milli','retention_hours','created_at')}
+    from modules.wallets.domain.money import to_microusd
+    result={k:getattr(project,k) for k in ('id','workspace_id','name','description','archived','rpm','concurrency','monthly_cap_milli','retention_hours','created_at')}
+    result['monthly_cap_microusd']=to_microusd(project.monthly_cap_milli)
+    return result
 

@@ -9,7 +9,8 @@ class Run(Body):
     required_fields:list[str]=Field(default_factory=list,max_length=64)
     mappings:dict[str,str]=Field(default_factory=dict)
     lowercase:list[str]=Field(default_factory=list,max_length=64)
-    max_credits_milli:int=Field(default=10_000,ge=0,le=1_000_000)
+    max_credits_milli:int=Field(default=10_000,ge=0,le=1_000_000,description='Deprecated compatibility field; use max_cost_microusd.')
+    max_cost_microusd:int|None=Field(default=None,strict=True,ge=0,le=100_000_000)
     workflow_id:str|None=None
     version:int|None=Field(default=None,ge=1)
     @field_validator('mappings')

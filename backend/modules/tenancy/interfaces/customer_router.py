@@ -34,8 +34,9 @@ def create_workspace(body:Name,request:Request,db=Depends(db_session)):
     if db.scalar(select(func.count(Membership.id)).where(Membership.user_id==user.id))>=5: raise PublicError('POLICY_LIMIT')
     workspace=Workspace(name=body.name.strip());db.add(workspace);db.flush()
     db.add(Membership(workspace_id=workspace.id,user_id=user.id,role='owner'))
-    db.add_all([Wallet(workspace_id=workspace.id,environment='test'),Wallet(workspace_id=workspace.id,environment='live')]);db.flush()
-    grant(db,workspace.id,'test',100_000,'sandbox:'+workspace.id,'Test credits — no cash value')
+    denomination=None if request.app.state.settings.legacy_billing_enabled else 'usd'
+    db.add_all([Wallet(workspace_id=workspace.id,environment='test',currency=denomination),Wallet(workspace_id=workspace.id,environment='live',currency=denomination)]);db.flush()
+    grant(db,workspace.id,'test',100_000,'sandbox:'+workspace.id,'Sandbox funds — no cash value')
     audit(db,user.id,'workspace.created',workspace.id,workspace.id);db.commit()
     return {'id':workspace.id,'name':workspace.name,'role':'owner','status':workspace.status}
 

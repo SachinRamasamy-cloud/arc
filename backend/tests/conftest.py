@@ -14,7 +14,7 @@ PASSWORD='a-test-only-password-123'
 
 @pytest.fixture
 def ctx(tmp_path):
-    settings=Settings(_env_file=None,env='test',database_url='sqlite:///'+str(tmp_path/'db.sqlite'),secret_key=secrets.token_urlsafe(48),encryption_key=Fernet.generate_key().decode(),storage_dir=str(tmp_path/'objects'),native_path=str(ROOT/'native/build/arc-engine'))
+    settings=Settings(_env_file=None,env='test',legacy_billing_enabled=True,database_url='sqlite:///'+str(tmp_path/'db.sqlite'),secret_key=secrets.token_urlsafe(48),encryption_key=Fernet.generate_key().decode(),storage_dir=str(tmp_path/'objects'),native_path=str(ROOT/'native/build/arc-engine'))
     database=Database(settings.database_url);database.create_test_schema();app=create_app(settings,database)
     client=TestClient(app,raise_server_exceptions=False)
     yield {'settings':settings,'db':database,'app':app,'client':client}

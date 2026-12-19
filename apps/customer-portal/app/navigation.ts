@@ -38,7 +38,7 @@ export const navigationGroups:NavigationGroup[]=[
  {label:'Billing & Usage',icon:'billing',items:[
   item('infra-cost','Infrastructure Cost & Budget','finance',true,['resource quote','planning cap','reservation exposure']),
   item('hourly-spend','Hourly Spend','finance',false,['hourly cost','rates','spending']),
-  item('billing','Usage & Billing','finance',false,['Stripe','credits','payments','invoices','subscription']),
+  item('billing','Usage & Billing','finance',false,['Stripe','wallet','top up','funds','payments','invoices','usage statistics']),
   item('limits','Limits & Budgets','security',true,['rate limits','quotas','spending cap'])]},
  {label:'Security',icon:'security',items:[
   item('security','Access Control','security',false,['MFA','2FA','access policies']),

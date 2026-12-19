@@ -8,6 +8,7 @@ from foundation.crypto.security import seal
 from foundation.errors.public import PublicError
 from modules.wallets.public import Allowance, CreditAllocation, Ledger, Wallet
 from modules.tenancy.public import Workspace
+from modules.wallets.domain.money import to_microusd
 
 def wallet(db,wid,environment):
     value=db.scalar(select(Wallet).where(Wallet.workspace_id==wid,Wallet.environment==environment))
@@ -16,7 +17,16 @@ def wallet(db,wid,environment):
 
 
 def wallet_dict(value):
-    return {'balance_milli':value.balance_milli,'reserved_milli':value.held_milli,'available_milli':value.balance_milli-value.held_milli,'spent_milli':value.spent_milli,'environment':value.environment,'frozen':value.frozen}
+    result={'balance_milli':value.balance_milli,'reserved_milli':value.held_milli,'available_milli':value.balance_milli-value.held_milli,'spent_milli':value.spent_milli,'environment':value.environment,'frozen':value.frozen}
+    if getattr(value,'currency',None)=='usd':
+        result.update(currency='USD',balance_microusd=to_microusd(value.balance_milli),reserved_microusd=to_microusd(value.held_milli),available_microusd=to_microusd(value.balance_milli-value.held_milli),spent_microusd=to_microusd(value.spent_milli))
+    return result
+
+
+def require_monetary_wallet(db,wid,environment):
+    value=wallet(db,wid,environment)
+    if value.currency!='usd': raise PublicError('WALLET_MIGRATION_REQUIRED')
+    return value
 
 
 def grant(db,wid,environment,amount,reference,description):

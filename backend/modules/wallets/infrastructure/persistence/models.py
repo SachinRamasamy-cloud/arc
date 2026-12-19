@@ -9,6 +9,9 @@ class Wallet(Base):
     id=Column(String(48),primary_key=True,default=lambda:uid('wal'))
     workspace_id=Column(ForeignKey('workspaces.id'),nullable=False,index=True)
     environment=Column(String(8),nullable=False)
+    # A marked USD wallet uses fixed 100-microUSD monetary quanta in the retained columns.
+    # NULL identifies historical wallets whose denomination has not been verified.
+    currency=Column(String(3),nullable=True)
     balance_milli=Column(BigInteger,nullable=False,default=0)
     held_milli=Column(BigInteger,nullable=False,default=0)
     spent_milli=Column(BigInteger,nullable=False,default=0)

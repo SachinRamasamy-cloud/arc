@@ -60,10 +60,19 @@ class ObjectStore:
 
 def start_upload(db,settings,store,project,environment,body):
     db.execute(update(Workspace).where(Workspace.id==project.workspace_id).values(name=Workspace.name))
+    if not settings.legacy_billing_enabled:
+        from modules.wallets.application.use_cases import require_monetary_wallet
+        funds=require_monetary_wallet(db,project.workspace_id,environment)
+        if funds.frozen: raise PublicError('FORBIDDEN')
+        # Admission checks the expected retention price. Existing storage still settles
+        # cumulatively; this is not a long-lived reservation of the retention estimate.
+        denominator=1_000_000_000*30*86400
+        estimate=(body.size*body.retention_hours*3600*settings.storage_gb_month_milli+denominator-1)//denominator
+        if funds.balance_milli-funds.held_milli<estimate: raise PublicError('INSUFFICIENT_FUNDS')
     usage=db.scalar(select(func.coalesce(func.sum(FileObject.expected_size),0)).where(FileObject.workspace_id==project.workspace_id,FileObject.state.in_(['pending','ready'])))
     count=db.scalar(select(func.count(FileObject.id)).where(FileObject.workspace_id==project.workspace_id,FileObject.state=='pending'))
     if usage+body.size>settings.storage_quota_bytes or count>=10: raise PublicError('POLICY_LIMIT')
-    if db.scalar(select(StorageStatement.id).where(StorageStatement.workspace_id==project.workspace_id,StorageStatement.environment==environment,StorageStatement.state=='payment_required')): raise PublicError('INSUFFICIENT_CREDITS')
+    if db.scalar(select(StorageStatement.id).where(StorageStatement.workspace_id==project.workspace_id,StorageStatement.environment==environment,StorageStatement.state=='payment_required')): raise PublicError('INSUFFICIENT_CREDITS' if settings.legacy_billing_enabled else 'INSUFFICIENT_FUNDS')
     if body.size>settings.max_file_bytes or '\x00' in body.name or '/' in body.name or '\\' in body.name: raise PublicError('INVALID_INPUT')
     file=FileObject(workspace_id=project.workspace_id,project_id=project.id,environment=environment,name=body.name,content_type=body.content_type,expected_size=body.size,expected_digest=body.sha256,purpose=body.purpose,retention_hours=body.retention_hours,object_key=project.workspace_id+'/staging/'+uid('object'),expires_at=now()+3600)
     db.add(file);db.flush()

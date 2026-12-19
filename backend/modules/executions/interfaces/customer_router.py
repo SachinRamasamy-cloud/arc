@@ -10,7 +10,8 @@ from modules.realtime_events.public import RunEvent
 from foundation.database.dependencies import db_session
 from modules.authorization.public import project_access, actor, env_guard
 from modules.audit.application.use_cases import audit
-from modules.wallets.application.use_cases import settle
+from modules.wallets.application.use_cases import settle, wallet
+from modules.wallets.domain.money import to_microusd
 from modules.executions.application.use_cases import prepare_request, admit, public_job
 
 router=APIRouter(prefix='/api/console/v1',tags=['customer'])
@@ -19,7 +20,11 @@ router=APIRouter(prefix='/api/console/v1',tags=['customer'])
 def quote(pid:str,body:Run,request:Request,environment:str='test',db=Depends(db_session)):
     user=actor(request,db);project,_,_=project_access(db,pid,user,'build');env_guard(request,db,user,environment)
     _,cost,size=prepare_request(db,project,environment,body,request.app.state.settings)
-    return {'estimated_milli':cost,'maximum_milli':cost,'input_bytes':size,'environment':environment,'price_version':request.app.state.settings.price_version,'is_test':environment=='test','message':'The server revalidates price and available capacity on submission.'}
+    result={'estimated_milli':cost,'maximum_milli':cost,'input_bytes':size,'environment':environment,'price_version':request.app.state.settings.price_version,'is_test':environment=='test','message':'The server revalidates price and available capacity on submission.'}
+    value=wallet(db,project.workspace_id,environment)
+    if value.currency=='usd': result.update(currency='USD',estimated_microusd=to_microusd(cost),maximum_microusd=to_microusd(cost))
+    elif not request.app.state.settings.legacy_billing_enabled: raise PublicError('WALLET_MIGRATION_REQUIRED')
+    return result
 
 
 @router.post('/projects/{pid}/jobs',status_code=202)

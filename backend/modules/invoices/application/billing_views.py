@@ -11,11 +11,15 @@ from modules.pricing.public import PlanPrice
 from foundation.clock import now
 from modules.wallets.application.use_cases import wallet_dict
 from modules.metering.application.accounting import usage_summary, month_bounds
+from modules.invoices.application.wallet_views import monetary_rates, wallet_statistics
+from modules.wallets.domain.money import to_microusd
 
 
 def public_catalog(settings):
     return {
         'version': settings.price_version, 'approved': settings.pricing_approved,
+        'monetary_rates':monetary_rates(settings),
+        'wallet':{'currency':'USD','minimum_minor':settings.wallet_topup_min_minor,'maximum_minor':settings.wallet_topup_max_minor},
         'currency': settings.currency,
         'subscription': {'amount_minor': settings.stripe_plan_minor, 'interval': 'month',
             'included_milli': settings.stripe_plan_allowance_milli},
@@ -63,7 +67,10 @@ def billing_view(db, settings, workspace, environment='test', month=None):
     current_plan={'amount_minor':price.amount_minor,'currency':price.currency,'included_milli':price.included_milli,'version':price.price_version} if price else None
     all_due=db.scalar(select(func.coalesce(func.sum(StorageStatement.assessed_milli-StorageStatement.settled_milli),0)).where(StorageStatement.workspace_id==workspace.id,StorageStatement.environment==environment))
     keys=('id','status','currency','amount_due_minor','amount_paid_minor','period_start','period_end','hosted_url','pdf_url','created_at')
-    return {
+    monetary=wallet_statistics(db,workspace.id,environment,start,end)
+    result={
+        'wallet_summary':monetary,
+        'wallet_topup_available':bool(environment=='live' and monetary.get('ready') and not monetary.get('frozen') and not settings.legacy_billing_enabled and settings.currency=='usd' and settings.stripe_secret_key and settings.stripe_webhook_secret and settings.live_enabled and settings.pricing_approved),
         'environment':environment, 'wallets':[wallet_dict(w) for w in wallets], 'usage':summary,
         'included_available_milli':sum(a.balance_milli-a.held_milli for a in allowances),
         'included_reserved_milli':sum(a.held_milli for a in allowances),
@@ -73,8 +80,8 @@ def billing_view(db, settings, workspace, environment='test', month=None):
             'period_start':workspace.period_start, 'period_end':workspace.period_end,
             'cancel_at_period_end':workspace.cancel_at_period_end, 'price_id':workspace.subscription_price},
         'prices':public_catalog(settings), 'prices_approved':settings.pricing_approved,
-        'checkout_available':bool(settings.stripe_secret_key and settings.stripe_credit_price_id and settings.live_enabled),
-        'subscription_checkout_available':bool(settings.stripe_secret_key and settings.stripe_plan_price_id and settings.live_enabled and workspace.subscription_status not in ('active','trialing','past_due','incomplete','unpaid','paused')),
+        'checkout_available':bool(settings.legacy_billing_enabled and settings.stripe_secret_key and settings.stripe_credit_price_id and settings.live_enabled),
+        'subscription_checkout_available':bool(settings.legacy_billing_enabled and settings.stripe_secret_key and settings.stripe_plan_price_id and settings.live_enabled and workspace.subscription_status not in ('active','trialing','past_due','incomplete','unpaid','paused')),
         'portal_available':bool(settings.stripe_secret_key and workspace.stripe_customer and settings.live_enabled),
         'live_enabled':settings.live_enabled,
         'ledger':[{k:getattr(l,k) for k in ('id','environment','kind','amount_milli','description','created_at')} for l in db.scalars(select(Ledger).where(Ledger.workspace_id==workspace.id, Ledger.environment==environment, Ledger.created_at>=start, Ledger.created_at<end).order_by(Ledger.created_at.desc(),Ledger.id.desc()).limit(100))],
@@ -84,6 +91,10 @@ def billing_view(db, settings, workspace, environment='test', month=None):
         'storage_unsettled_milli':int(all_due), 'storage_selected_month_unsettled_milli':sum(s.assessed_milli-s.settled_milli for s in statements),
         'reporting_note':'Usage is grouped by settlement month in UTC. Subscription renewal follows its actual Stripe period; project caps reset by UTC calendar month.',
     }
+    if monetary['ready']:
+        for row in result['ledger']: row['amount_microusd']=to_microusd(row['amount_milli'])
+        result['storage_unsettled_microusd']=to_microusd(int(all_due))
+    return result
 
 
 def invoice_url(value):

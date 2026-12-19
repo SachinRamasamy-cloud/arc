@@ -35,8 +35,8 @@ def lock_workspace(db, workspace_id: str):
         raise PublicError('NOT_FOUND')
 
 
-def debit_funds(db, workspace_id: str, environment: str, amount: int, timestamp: int | None = None) -> tuple[int, int]:
-    """Spend included allowance first, then prepaid. Never touch reserved funds."""
+def debit_funds(db, workspace_id: str, environment: str, amount: int, timestamp: int | None = None, *, monetary: bool = False) -> tuple[int, int]:
+    """Debit USD wallet quanta; legacy allowance accounting is isolated to unmarked wallets."""
     if amount < 0 or environment not in ('test', 'live'):
         raise PublicError('INVALID_INPUT')
     lock_workspace(db, workspace_id)
@@ -44,10 +44,12 @@ def debit_funds(db, workspace_id: str, environment: str, amount: int, timestamp:
     wallet = db.scalar(select(Wallet).where(Wallet.workspace_id == workspace_id, Wallet.environment == environment).execution_options(populate_existing=True))
     if wallet is None or wallet.frozen:
         raise PublicError('FORBIDDEN')
-    allowances = list(db.scalars(select(Allowance).where(Allowance.workspace_id == workspace_id, Allowance.expires_at > at, Allowance.balance_milli > Allowance.held_milli).order_by(Allowance.expires_at, Allowance.id).execution_options(populate_existing=True))) if environment == 'live' else []
+    if monetary and wallet.currency!='usd':
+        raise PublicError('WALLET_MIGRATION_REQUIRED')
+    allowances = list(db.scalars(select(Allowance).where(Allowance.workspace_id == workspace_id, Allowance.expires_at > at, Allowance.balance_milli > Allowance.held_milli).order_by(Allowance.expires_at, Allowance.id).execution_options(populate_existing=True))) if environment == 'live' and wallet.currency!='usd' else []
     included_available = sum(a.balance_milli - a.held_milli for a in allowances)
     if included_available + wallet.balance_milli - wallet.held_milli < amount:
-        raise PublicError('INSUFFICIENT_CREDITS')
+        raise PublicError('INSUFFICIENT_FUNDS' if wallet.currency=='usd' else 'INSUFFICIENT_CREDITS')
     remaining = amount
     for allowance in allowances:
         take = min(remaining, allowance.balance_milli - allowance.held_milli)
@@ -101,7 +103,7 @@ def bill_record_operation(db, settings, project, environment: str, reference: st
     target = ((counter.quantity + 1) * counter.rate_milli + 999) // 1000
     charge = target - counter.charged_milli
     check_project_budget(db, project, environment, charge)
-    included, paid = debit_funds(db, project.workspace_id, environment, charge)
+    included, paid = debit_funds(db, project.workspace_id, environment, charge, monetary=not settings.legacy_billing_enabled)
     record_usage(db, workspace_id=project.workspace_id, project_id=project.id,
         environment=environment, reference=reference, service='records', operation=operation,
         quantity=1, unit='request', price_version=counter.price_version, gross=charge, included=included, prepaid=paid)
@@ -153,9 +155,9 @@ def meter_storage(db, settings, workspace_id: str, environment: str, month: str 
     due = statement.assessed_milli - statement.settled_milli
     if due > 0 or statement.byte_seconds > (statement.settled_byte_seconds or 0):
         try:
-            included, paid = debit_funds(db, workspace_id, environment, due)
+            included, paid = debit_funds(db, workspace_id, environment, due, monetary=not settings.legacy_billing_enabled)
         except PublicError as exc:
-            if exc.code not in ('INSUFFICIENT_CREDITS', 'FORBIDDEN'):
+            if exc.code not in ('INSUFFICIENT_CREDITS', 'INSUFFICIENT_FUNDS', 'WALLET_MIGRATION_REQUIRED', 'FORBIDDEN'):
                 raise
             statement.state = 'payment_required'
             return statement

@@ -794,7 +794,7 @@
           },
           "expected_version": {
             "type": "integer",
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Expected Version",
             "default": 0
           }
@@ -859,8 +859,8 @@
           },
           "max_credits_milli": {
             "type": "integer",
-            "maximum": 1000000.0,
-            "minimum": 0.0,
+            "maximum": 1000000,
+            "minimum": 0,
             "title": "Max Credits Milli",
             "default": 10000
           },
@@ -879,13 +879,26 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1.0
+                "minimum": 1
               },
               {
                 "type": "null"
               }
             ],
             "title": "Version"
+          },
+          "max_cost_microusd": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost Microusd"
           }
         },
         "additionalProperties": false,
@@ -902,8 +915,8 @@
           },
           "size": {
             "type": "integer",
-            "maximum": 16000000.0,
-            "exclusiveMinimum": 0.0,
+            "maximum": 16000000,
+            "exclusiveMinimum": 0,
             "title": "Size"
           },
           "content_type": {
@@ -926,8 +939,8 @@
           },
           "retention_hours": {
             "type": "integer",
-            "maximum": 720.0,
-            "minimum": 1.0,
+            "maximum": 720,
+            "minimum": 1,
             "title": "Retention Hours",
             "default": 24
           },

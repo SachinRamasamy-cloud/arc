@@ -1,7 +1,7 @@
 /** Server-side client. Never bundle the secret API key into a browser application. */
 export type Operation='validate'|'normalize'|'csv_to_json'|'json_to_csv';
-export type RunInput={operation:Operation;data?:unknown;file_id?:string;required_fields?:string[];mappings?:Record<string,string>;lowercase?:string[];max_credits_milli?:number};
-export type Job={id:string;state:'queued'|'running'|'succeeded'|'failed'|'canceled';result?:unknown;charged_milli:number;error_code?:string};
+export type RunInput={operation:Operation;data?:unknown;file_id?:string;required_fields?:string[];mappings?:Record<string,string>;lowercase?:string[];max_cost_microusd?:number;/** @deprecated Use max_cost_microusd. */ max_credits_milli?:number};
+export type Job={id:string;state:'queued'|'running'|'succeeded'|'failed'|'canceled';result?:unknown;charged_milli:number;currency?:'USD';charged_microusd?:number;reserved_microusd?:number;error_code?:string};
 export class ArcError extends Error {
  constructor(readonly status:number,readonly code:string,readonly requestId:string){super(`API request failed (${status}, ${code}). Reference: ${requestId}`);}
 }
